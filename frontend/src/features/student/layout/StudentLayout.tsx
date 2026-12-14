@@ -17,13 +17,13 @@ import { useAuth } from "../../auth/authContextDef";
 
 const STUDENT_NAV_ITEMS = [
     { to: "/student/dashboard", label: "Home", icon: <Home size={18} />, end: true },
-    { to: "/student/learning", label: "My Learning", icon: <BookOpen size={18} /> },
-    { to: "/student/assessments", label: "Assessments", icon: <ClipboardCheck size={18} /> },
-    { to: "/student/timetable", label: "Timetable", icon: <CalendarDays size={18} /> },
-    { to: "/student/live-classroom", label: "Live Classes", icon: <Radio size={18} /> },
-    { to: "/student/progress", label: "My Progress", icon: <TrendingUp size={18} /> },
-    { to: "/student/notifications", label: "Notifications", icon: <Bell size={18} /> },
-    { to: "/student/profile", label: "Profile & Settings", icon: <UserRound size={18} /> }
+    { to: "/student/learning", label: "My Learning", icon: <BookOpen size={18} />, end: false },
+    { to: "/student/assessments", label: "Assessments", icon: <ClipboardCheck size={18} />, end: false },
+    { to: "/student/timetable", label: "Timetable", icon: <CalendarDays size={18} />, end: false },
+    { to: "/student/live-classroom", label: "Live Classes", icon: <Radio size={18} />, end: false },
+    { to: "/student/progress", label: "My Progress", icon: <TrendingUp size={18} />, end: false },
+    { to: "/student/notifications", label: "Notifications", icon: <Bell size={18} />, end: false },
+    { to: "/student/profile", label: "Profile & Settings", icon: <UserRound size={18} />, end: false }
 ];
 
 const ROUTE_TITLES = [
