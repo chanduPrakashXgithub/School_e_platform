@@ -34,7 +34,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     const [loading, setLoading] = useState<boolean>(false);
 
     const reloadPreferences = useCallback(async () => {
-        if (!token || !user) return;
+        if (!token || !user || user.role !== "TEACHER") return;
         setLoading(true);
         try {
             const data = await apiRequest<{ preferences: TeacherPreferencesMap; schoolTimezone: string }>("/api/v1/teacher/preferences");
@@ -51,8 +51,10 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     }, [token, user]);
 
     useEffect(() => {
-        if (!token || !user) {
+        if (!token || !user || user.role !== "TEACHER") {
             setPreferences(DEFAULT_PREFERENCES);
+            setSchoolTimezone("Asia/Kolkata");
+            setLoading(false);
             return;
         }
         void reloadPreferences();
@@ -68,6 +70,9 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     }, [preferences]);
 
     const patchPreferences = useCallback(async (patch: Partial<TeacherPreferencesMap>) => {
+        if (user?.role !== "TEACHER") {
+            throw new Error("Preferences are not available for this portal yet.");
+        }
         const updated = await apiRequest<{ preferences: TeacherPreferencesMap; schoolTimezone: string }>("/api/v1/teacher/preferences", {
             method: "PATCH",
             body: patch
@@ -76,7 +81,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
         setPreferences(merged);
         setSchoolTimezone(updated.schoolTimezone || schoolTimezone);
         return merged;
-    }, [schoolTimezone]);
+    }, [schoolTimezone, user]);
 
     const formatTime = useCallback((isoOrTime: string | null | undefined, tzOverride?: string) => {
         if (!isoOrTime) return "—";
