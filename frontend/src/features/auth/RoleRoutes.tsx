@@ -1,13 +1,8 @@
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "./authContextDef";
+import { getPortalHome, type PortalRole } from "./roleHelpers";
 import { LoadingSkeleton } from "../../shared/components/StateViews";
-
-export type PortalRole = "TEACHER" | "STUDENT";
-
-export function getPortalHome(role: string | null | undefined): string {
-    return role === "STUDENT" ? "/student/dashboard" : "/teacher/dashboard";
-}
 
 export function RequireRole({ role, children }: { role: PortalRole; children: React.ReactNode }) {
     const { user, initializing } = useAuth();
