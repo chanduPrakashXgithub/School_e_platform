@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     saveStoredSession(null);
                     setToken(null);
                     setUser(null);
-                    setAuthNotice("This account role does not have access to the Teacher or Student Portal.");
+                    setAuthNotice("Account role ${res.user.role} does not have access to the Teacher or Student Portal.");
                     return;
                 }
 
@@ -106,7 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
             if (!SUPPORTED_PORTAL_ROLES.has(verified.user.role)) {
                 throw new ApiClientError(
-                    "The authenticated account role is not permitted in the Teacher or Student Portal.",
+                    "The authenticated account role ${verified.user.role} is not permitted in the Teacher or Student Portal.",
                     { status: 403, code: "ROLE_ACCESS_DENIED" }
                 );
             }
