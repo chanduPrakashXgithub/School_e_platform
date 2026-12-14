@@ -1,0 +1,121 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { apiRequest, ApiClientError, loadStoredSession, registerUnauthorizedHandler, saveStoredSession } from "../../shared/api/client";
+import type { AuthUser, LoginPayload, LoginResponse } from "../../shared/types/api";
+import { AuthContext } from "./authContextDef";
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+    const [token, setToken] = useState<string | null>(() => loadStoredSession()?.accessToken ?? null);
+    const [user, setUser] = useState<AuthUser | null>(() => loadStoredSession()?.user ?? null);
+    const [initializing, setInitializing] = useState<boolean>(() => Boolean(loadStoredSession()?.accessToken));
+    const [authNotice, setAuthNotice] = useState<string | null>(null);
+
+    const handleSessionExpired = useCallback((reason?: string) => {
+        saveStoredSession(null);
+        setToken(null);
+        setUser(null);
+        setAuthNotice(
+            reason === "SESSION_REVOKED" || reason === "SESSION_EXPIRED"
+                ? "Your session expired or was revoked. Please sign in again."
+                : "Authentication required. Please sign in."
+        );
+    }, []);
+
+    useEffect(() => {
+        registerUnauthorizedHandler(handleSessionExpired);
+    }, [handleSessionExpired]);
+
+    useEffect(() => {
+        const stored = loadStoredSession();
+        if (!stored?.accessToken) {
+            setInitializing(false);
+            return;
+        }
+        let cancelled = false;
+        apiRequest<{ user: { userId: string; role: string; email?: string; name?: string; schoolId: string; teacherId?: string }; tenant: { schoolId: string } }>("/api/v1/auth/me")
+            .then((data) => {
+                if (cancelled) return;
+                if (data.user.role !== "TEACHER") {
+                    saveStoredSession(null);
+                    setToken(null);
+                    setUser(null);
+                    setAuthNotice(`Account role ${data.user.role} cannot access the Teacher Portal.`);
+                    return;
+                }
+                const nextUser: AuthUser = {
+                    id: String(data.user.userId),
+                    schoolId: String(data.tenant?.schoolId ?? data.user.schoolId),
+                    schoolCode: stored.user.schoolCode,
+                    name: data.user.name ?? stored.user.name,
+                    email: data.user.email ?? stored.user.email,
+                    role: data.user.role,
+                    teacherId: data.user.teacherId ? String(data.user.teacherId) : String(data.user.userId)
+                };
+                saveStoredSession({ accessToken: stored.accessToken, user: nextUser });
+                setToken(stored.accessToken);
+                setUser(nextUser);
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    saveStoredSession(null);
+                    setToken(null);
+                    setUser(null);
+                }
+            })
+            .finally(() => {
+                if (!cancelled) setInitializing(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const login = useCallback(async (payload: LoginPayload) => {
+        setAuthNotice(null);
+        const res = await apiRequest<LoginResponse>("/api/v1/auth/login", {
+            method: "POST",
+            body: payload,
+            skipAuth: true
+        });
+        if (res.user.role !== "TEACHER") {
+            throw new ApiClientError(`Signed in as ${res.user.role}, which is not permitted in the Teacher Workspace.`, {
+                status: 403,
+                code: "ROLE_ACCESS_DENIED"
+            });
+        }
+        const session = { accessToken: res.accessToken, user: res.user };
+        saveStoredSession(session);
+        setToken(res.accessToken);
+        setUser(res.user);
+    }, []);
+
+    const logout = useCallback(async () => {
+        try {
+            if (loadStoredSession()?.accessToken) {
+                await apiRequest("/api/v1/auth/logout-all", { method: "POST", body: {} });
+            }
+        } catch {
+            // Even if network/token already expired, always clear client state cleanly
+        } finally {
+            saveStoredSession(null);
+            setToken(null);
+            setUser(null);
+        }
+    }, []);
+
+    return (
+        <AuthContext.Provider
+            value={{
+                user,
+                token,
+                initializing,
+                authNotice,
+                clearAuthNotice: () => setAuthNotice(null),
+                login,
+                logout
+            }}
+        >
+            {children}
+        </AuthContext.Provider>
+    );
+}

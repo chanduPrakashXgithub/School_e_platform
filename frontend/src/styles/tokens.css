@@ -1,0 +1,100 @@
+/* Strict Brand Design System — Intelligent School Learning Platform */
+:root {
+  /* Core Brand Identity */
+  --brand-navy: #14213D;
+  --brand-navy-deep: #0E172B;
+  --brand-navy-soft: #233357;
+  --brand-navy-muted: #46536E;
+
+  --brand-cream: #F4EDE0;
+  --brand-cream-soft: #F9F5ED;
+  --brand-surface-card: #FCFBF8;
+  --brand-surface-elevated: #FFFFFF;
+  --brand-surface-tint: #EFE6D5;
+
+  --brand-coral: #FF6B5B;
+  --brand-coral-hover: #EE5A4A;
+  --brand-coral-text: #B83326;
+  --brand-coral-soft: #FDECE9;
+
+  /* Neutrals & Borders */
+  --text-primary: #14213D;
+  --text-secondary: #48546A;
+  --text-muted: #667185;
+  --text-on-navy: #F4EDE0;
+  --text-on-navy-muted: #C7CFDD;
+
+  --border-subtle: #E5DBC8;
+  --border-strong: #CFC2AA;
+
+  /* Semantic Status Tokens (grounded within warm palette + navy/coral contrast) */
+  --status-success-bg: #EBF4EE;
+  --status-success-text: #1B5E37;
+  --status-success-border: #C4DFCE;
+
+  --status-warning-bg: #FBF1DF;
+  --status-warning-text: #7C4A0B;
+  --status-warning-border: #E8D0A8;
+
+  --status-danger-bg: #FDECE9;
+  --status-danger-text: #A8281C;
+  --status-danger-border: #F4C4BE;
+
+  --status-info-bg: #EDF0F6;
+  --status-info-text: #14213D;
+  --status-info-border: #CDD5E3;
+
+  /* Typography */
+  --font-sans: "Urbanist", "Plus Jakarta Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Radii — clean, disciplined geometry */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Restrained Elevation */
+  --shadow-card: 0 1px 2px rgba(20, 33, 61, 0.05), 0 4px 12px rgba(20, 33, 61, 0.04);
+  --shadow-popover: 0 10px 28px rgba(20, 33, 61, 0.14);
+
+  /* Layout */
+  --sidebar-width: 264px;
+  --sidebar-collapsed-width: 76px;
+  --header-height: 68px;
+}
+
+/* Optional High-Contrast Accessibility Theme (persisted via user_preferences) */
+[data-contrast="high"] {
+  --border-subtle: #9DA7B8;
+  --border-strong: #14213D;
+  --text-secondary: #1E293B;
+  --text-muted: #2E3A4F;
+}
+
+[data-theme="dark"] {
+  --brand-cream: #10192D;
+  --brand-cream-soft: #14213D;
+  --brand-surface-card: #182747;
+  --brand-surface-elevated: #1E3056;
+  --brand-surface-tint: #233863;
+  --text-primary: #F4EDE0;
+  --text-secondary: #D7DDF0;
+  --text-muted: #AEBAD1;
+  --border-subtle: #2D406B;
+  --border-strong: #3E5485;
+  --brand-coral-text: #FF8E82;
+  --brand-coral-soft: rgba(255, 107, 91, 0.16);
+  --status-info-bg: #22355E;
+  --status-info-text: #F4EDE0;
+  --status-info-border: #384F82;
+  --status-success-bg: #16362A;
+  --status-success-text: #95DFB9;
+  --status-success-border: #255945;
+  --status-warning-bg: #3D2E18;
+  --status-warning-text: #F5CE87;
+  --status-warning-border: #614925;
+  --status-danger-bg: #451F20;
+  --status-danger-text: #FFAAA1;
+  --status-danger-border: #783335;
+}
