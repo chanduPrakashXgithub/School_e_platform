@@ -39,6 +39,12 @@ describe("Student Portal foundation", () => {
                     }
                 });
             }
+            if (url.includes("/api/v1/auth/me")) {
+                return envelope({
+                    user: { userId: "10", schoolId: "1", role: "STUDENT", name: "Aarav Sharma", email: "aarav@school.example" },
+                    tenant: { schoolId: "1" }
+                });
+            }
             return new Response("Not found", { status: 404 });
         });
 
