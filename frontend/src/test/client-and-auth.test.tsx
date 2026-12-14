@@ -88,7 +88,7 @@ describe("API Client & Teacher Authentication", () => {
         fireEvent.change(screen.getByLabelText(/School Code/i), { target: { value: "PILOT-001" } });
         fireEvent.change(screen.getByLabelText(/Institutional Email/i), { target: { value: "a@s.com" } });
         fireEvent.change(screen.getByLabelText(/Password/i), { target: { value: "secret123" } });
-        fireEvent.click(screen.getByRole("button", { name: /Sign In to Teacher Portal/i }));
+        fireEvent.click(screen.getByRole("button", { name: /Sign In to School Portal/i }));
 
         await waitFor(() => {
             expect(screen.getByRole("alert")).toHaveTextContent("SCHOOL_ADMIN");
