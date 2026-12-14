@@ -33,7 +33,8 @@ export function LoginPage() {
     if (user) {
         const rolePrefix = user.role === "STUDENT" ? "/student" : "/teacher";
         const fallbackPath = rolePrefix + "/dashboard";
-        const destination = requestedPath.startsWith(rolePrefix) ? requestedPath : fallbackPath;
+        const isMatchingPortalPath = requestedPath === rolePrefix || requestedPath.startsWith(rolePrefix + "/");
+        const destination = isMatchingPortalPath ? requestedPath : fallbackPath;
         return <Navigate to={destination} replace />;
     }
 
