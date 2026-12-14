@@ -1,4 +1,3 @@
-import React from "react";
 import { ArrowRight, BookOpen, CalendarDays, ClipboardCheck, Radio, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth/authContextDef";
