@@ -1,11 +1,13 @@
 import React from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./features/auth/AuthContext";
-import { useAuth } from "./features/auth/authContextDef";
 import { LoginPage } from "./features/auth/LoginPage";
 import { PreferencesProvider } from "./features/preferences/PreferencesContext";
 import { TeacherDashboardLayout } from "./shared/components/TeacherDashboardLayout";
-import { LoadingSkeleton } from "./shared/components/StateViews";
+import { StudentLayout } from "./features/student/layout/StudentLayout";
+import { StudentDashboardPage } from "./features/student/dashboard/StudentDashboardPage";
+import { StudentSectionPage } from "./features/student/shared/StudentSectionPage";
+import { RequireRole, RoleHomeRedirect } from "./features/auth/RoleRoutes";
 import { TeacherDashboardPage } from "./features/teacher-dashboard/TeacherDashboardPage";
 import { MyClassesPage } from "./features/classes/MyClassesPage";
 import { TimetablePage } from "./features/timetable/TimetablePage";
@@ -17,25 +19,6 @@ import { CommunicationPage } from "./features/communication/CommunicationPage";
 import { ResourcesPage } from "./features/resources/ResourcesPage";
 import { ProfileSettingsPage } from "./features/profile/ProfileSettingsPage";
 
-function RequireTeacher({ children }: { children: React.ReactNode }) {
-    const { user, initializing } = useAuth();
-    const location = useLocation();
-
-    if (initializing) {
-        return (
-            <div style={{ maxWidth: "680px", margin: "64px auto", padding: "24px" }}>
-                <LoadingSkeleton rows={4} height={26} />
-            </div>
-        );
-    }
-
-    if (!user || user.role !== "TEACHER") {
-        return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
-    }
-
-    return <>{children}</>;
-}
-
 export function App() {
     return (
         <AuthProvider>
@@ -43,12 +26,14 @@ export function App() {
                 <BrowserRouter>
                     <Routes>
                         <Route path="/login" element={<LoginPage />} />
+                        <Route path="/" element={<RoleHomeRedirect />} />
+
                         <Route
                             path="/teacher"
                             element={
-                                <RequireTeacher>
+                                <RequireRole role="TEACHER">
                                     <TeacherDashboardLayout />
-                                </RequireTeacher>
+                                </RequireRole>
                             }
                         >
                             <Route index element={<Navigate to="dashboard" replace />} />
@@ -70,7 +55,83 @@ export function App() {
                             <Route path="resources" element={<ResourcesPage />} />
                             <Route path="profile" element={<ProfileSettingsPage />} />
                         </Route>
-                        <Route path="*" element={<Navigate to="/teacher/dashboard" replace />} />
+
+                        <Route
+                            path="/student"
+                            element={
+                                <RequireRole role="STUDENT">
+                                    <StudentLayout />
+                                </RequireRole>
+                            }
+                        >
+                            <Route index element={<Navigate to="dashboard" replace />} />
+                            <Route path="dashboard" element={<StudentDashboardPage />} />
+                            <Route
+                                path="learning"
+                                element={
+                                    <StudentSectionPage
+                                        title="My Learning"
+                                        description="Your enrolled subjects, topics and published lessons will be available here."
+                                    />
+                                }
+                            />
+                            <Route
+                                path="assessments"
+                                element={
+                                    <StudentSectionPage
+                                        title="Assessments"
+                                        description="Your assigned assessments, attempts and released results will be available here."
+                                    />
+                                }
+                            />
+                            <Route
+                                path="timetable"
+                                element={
+                                    <StudentSectionPage
+                                        title="Timetable"
+                                        description="Your class schedule and school calendar will be available here."
+                                    />
+                                }
+                            />
+                            <Route
+                                path="live-classroom"
+                                element={
+                                    <StudentSectionPage
+                                        title="Live Classes"
+                                        description="Your eligible live classroom sessions will be available here."
+                                    />
+                                }
+                            />
+                            <Route
+                                path="progress"
+                                element={
+                                    <StudentSectionPage
+                                        title="My Progress"
+                                        description="Your own learning evidence and concept progress will be available here."
+                                    />
+                                }
+                            />
+                            <Route
+                                path="notifications"
+                                element={
+                                    <StudentSectionPage
+                                        title="Notifications"
+                                        description="School announcements and learning alerts will be available here."
+                                    />
+                                }
+                            />
+                            <Route
+                                path="profile"
+                                element={
+                                    <StudentSectionPage
+                                        title="Profile & Settings"
+                                        description="Your student profile and preferences will be available here."
+                                    />
+                                }
+                            />
+                        </Route>
+
+                        <Route path="*" element={<RoleHomeRedirect />} />
                     </Routes>
                 </BrowserRouter>
             </PreferencesProvider>
