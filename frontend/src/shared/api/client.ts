@@ -1,6 +1,7 @@
 import type { ApiEnvelope } from "../types/api";
 
-const STORAGE_KEY = "slp.teacher.session.v1";
+const STORAGE_KEY = "slp.session.v2";
+const LEGACY_STORAGE_KEY = "slp.teacher.session.v1";
 
 export interface StoredSession {
     accessToken: string;
@@ -81,12 +82,31 @@ export function resolveWsUrl(path: string, query?: Record<string, string | numbe
 
 export function loadStoredSession(): StoredSession | null {
     try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
+        const currentRaw = window.localStorage.getItem(STORAGE_KEY);
+        const legacyRaw = currentRaw ? null : window.localStorage.getItem(LEGACY_STORAGE_KEY);
+        const raw = currentRaw ?? legacyRaw;
         if (!raw) return null;
+
         const parsed = JSON.parse(raw) as StoredSession;
-        if (!parsed?.accessToken || !parsed?.user?.id) return null;
+        if (!parsed?.accessToken || !parsed?.user?.id || !parsed?.user?.role) {
+            window.localStorage.removeItem(STORAGE_KEY);
+            window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+            return null;
+        }
+
+        // Migrate previously stored teacher sessions to the role-neutral key once.
+        if (!currentRaw) {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+            window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+        }
         return parsed;
     } catch {
+        try {
+            window.localStorage.removeItem(STORAGE_KEY);
+            window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+        } catch {
+            // Ignore storage cleanup failures.
+        }
         return null;
     }
 }
@@ -95,11 +115,13 @@ export function saveStoredSession(session: StoredSession | null): void {
     try {
         if (!session) {
             window.localStorage.removeItem(STORAGE_KEY);
+            window.localStorage.removeItem(LEGACY_STORAGE_KEY);
         } else {
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+            window.localStorage.removeItem(LEGACY_STORAGE_KEY);
         }
     } catch {
-        // Ignore storage quota / private mode failures gracefully
+        // Ignore storage quota / private mode failures gracefully.
     }
 }
 

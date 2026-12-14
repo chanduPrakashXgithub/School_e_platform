@@ -7,7 +7,7 @@ import { useAuth } from "./authContextDef";
 export function LoginPage() {
     const { user, login, authNotice, clearAuthNotice } = useAuth();
     const location = useLocation();
-    const fromPath = (location.state as { from?: string } | null)?.from || "/teacher/dashboard";
+    const requestedPath = (location.state as { from?: string } | null)?.from || "";
 
     const [schoolCode, setSchoolCode] = useState("");
     const [email, setEmail] = useState("");
@@ -31,7 +31,11 @@ export function LoginPage() {
     }, []);
 
     if (user) {
-        return <Navigate to={fromPath} replace />;
+        const rolePrefix = user.role === "STUDENT" ? "/student" : "/teacher";
+        const fallbackPath = rolePrefix + "/dashboard";
+        const isMatchingPortalPath = requestedPath === rolePrefix || requestedPath.startsWith(rolePrefix + "/");
+        const destination = isMatchingPortalPath ? requestedPath : fallbackPath;
+        return <Navigate to={destination} replace />;
     }
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -98,23 +102,23 @@ export function LoginPage() {
                         <div className="sidebar-brand-mark" aria-hidden="true">SL</div>
                         <div>
                             <div style={{ fontWeight: 700, fontSize: "1.05rem" }}>Intelligent School Learning Platform</div>
-                            <div style={{ fontSize: "0.82rem", color: "var(--text-on-navy-muted)" }}>Teacher Instruction & Operations Portal</div>
+                            <div style={{ fontSize: "0.82rem", color: "var(--text-on-navy-muted)" }}>Learning & Instruction Portal</div>
                         </div>
                     </div>
 
                     <h1 style={{ fontSize: "2.15rem", fontWeight: 700, lineHeight: 1.15, margin: "0 0 14px", letterSpacing: "-0.025em" }}>
-                        Every lesson, section, and evaluation in one calm workspace.
+                        One connected space for teaching and learning.
                     </h1>
                     <p style={{ margin: 0, maxWidth: "480px", color: "var(--text-on-navy-muted)", fontSize: "0.98rem" }}>
-                        Sign in with your institutional school code and teacher credentials. Sessions are tenant-isolated and synchronized with live Express + MySQL platform services.
+                        Sign in with your school code and institutional account. Your portal is selected securely from your verified account role.
                     </p>
                 </div>
 
                 <div className="stack-md">
                     <div style={{ display: "grid", gap: "10px", maxWidth: "460px" }}>
                         {[
-                            { icon: <BookOpenCheck size={16} />, text: "Live timetable overlays, 5-stage studio authoring & slide previews" },
-                            { icon: <CheckCircle2 size={16} />, text: "12-type assessments, manual rubrics, and cohort mastery analytics" },
+                            { icon: <BookOpenCheck size={16} />, text: "Explore lessons, subjects and classroom learning" },
+                            { icon: <CheckCircle2 size={16} />, text: "Access assessments, live classes and learning progress" },
                             { icon: <Lock size={16} />, text: "Strict school isolation & server-validated role permissions" }
                         ].map((item, idx) => (
                             <div key={idx} style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "0.9rem", color: "#E6EBF5" }}>
@@ -170,11 +174,11 @@ export function LoginPage() {
                     <div style={{ marginBottom: "20px" }}>
                         <div className="row-wrap" style={{ gap: "8px", marginBottom: "6px", color: "var(--brand-coral-text)", fontWeight: 700, fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.07em" }}>
                             <School size={15} aria-hidden="true" />
-                            Teacher Sign In
+                            School Portal Sign In
                         </div>
                         <h2 style={{ margin: 0, fontSize: "1.45rem", fontWeight: 700 }}>Welcome back</h2>
                         <p style={{ margin: "4px 0 0", fontSize: "0.88rem", color: "var(--text-secondary)" }}>
-                            Enter your school credentials to load your assigned classes and daily schedule.
+                            Enter your school credentials to continue to your learning or teaching workspace.
                         </p>
                     </div>
 
@@ -234,7 +238,7 @@ export function LoginPage() {
                                 className="input"
                                 name="email"
                                 autoComplete="email"
-                                placeholder="teacher@school.example"
+                                placeholder="name@school.example"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 required
@@ -256,7 +260,7 @@ export function LoginPage() {
                         </label>
 
                         <button type="submit" className="btn btn-primary" disabled={submitting} style={{ padding: "11px 16px", marginTop: "4px" }}>
-                            {submitting ? "Signing in..." : "Sign In to Teacher Portal"}
+                            {submitting ? "Signing in..." : "Sign In to School Portal"}
                             {!submitting ? <ArrowRight size={16} aria-hidden="true" /> : null}
                         </button>
                     </form>
