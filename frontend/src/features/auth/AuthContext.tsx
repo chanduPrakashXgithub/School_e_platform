@@ -98,8 +98,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         const session = { accessToken: res.accessToken, user: res.user };
         saveStoredSession(session);
-        setToken(res.accessToken);
-        setUser(res.user);
+        try {
+            const verified = await apiRequest<{
+                user: { userId: string; role: string; email?: string; name?: string; schoolId: string; teacherId?: string };
+                tenant: { schoolId: string };
+            }>("/api/v1/auth/me");
+
+            if (!SUPPORTED_PORTAL_ROLES.has(verified.user.role)) {
+                throw new ApiClientError(
+                    "The authenticated account role is not permitted in the Teacher or Student Portal.",
+                    { status: 403, code: "ROLE_ACCESS_DENIED" }
+                );
+            }
+
+            const verifiedUser: AuthUser = {
+                id: String(verified.user.userId),
+                schoolId: String(verified.tenant?.schoolId ?? verified.user.schoolId),
+                schoolCode: res.user.schoolCode,
+                name: verified.user.name ?? res.user.name,
+                email: verified.user.email ?? res.user.email,
+                role: verified.user.role,
+                ...(verified.user.role === "TEACHER"
+                    ? { teacherId: verified.user.teacherId ? String(verified.user.teacherId) : String(verified.user.userId) }
+                    : {})
+            };
+
+            saveStoredSession({ accessToken: res.accessToken, user: verifiedUser });
+            setToken(res.accessToken);
+            setUser(verifiedUser);
+        } catch (error) {
+            saveStoredSession(null);
+            setToken(null);
+            setUser(null);
+            if (error instanceof ApiClientError) throw error;
+            throw new ApiClientError(
+                "Unable to verify your school portal session. Please try again.",
+                { status: 503, code: "SESSION_VERIFICATION_FAILED" }
+            );
+        }
     }, []);
 
     const logout = useCallback(async () => {
