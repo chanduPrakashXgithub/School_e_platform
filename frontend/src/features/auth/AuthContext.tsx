@@ -3,6 +3,8 @@ import { apiRequest, ApiClientError, loadStoredSession, registerUnauthorizedHand
 import type { AuthUser, LoginPayload, LoginResponse } from "../../shared/types/api";
 import { AuthContext } from "./authContextDef";
 
+const SUPPORTED_PORTAL_ROLES = new Set(["TEACHER", "STUDENT"]);
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [token, setToken] = useState<string | null>(() => loadStoredSession()?.accessToken ?? null);
     const [user, setUser] = useState<AuthUser | null>(() => loadStoredSession()?.user ?? null);
@@ -30,17 +32,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setInitializing(false);
             return;
         }
+
         let cancelled = false;
-        apiRequest<{ user: { userId: string; role: string; email?: string; name?: string; schoolId: string; teacherId?: string }; tenant: { schoolId: string } }>("/api/v1/auth/me")
+        apiRequest<{
+            user: { userId: string; role: string; email?: string; name?: string; schoolId: string; teacherId?: string };
+            tenant: { schoolId: string };
+        }>("/api/v1/auth/me")
             .then((data) => {
                 if (cancelled) return;
-                if (data.user.role !== "TEACHER") {
+
+                if (!SUPPORTED_PORTAL_ROLES.has(data.user.role)) {
                     saveStoredSession(null);
                     setToken(null);
                     setUser(null);
-                    setAuthNotice(`Account role ${data.user.role} cannot access the Teacher Portal.`);
+                    setAuthNotice("This account role does not have access to the Teacher or Student Portal.");
                     return;
                 }
+
                 const nextUser: AuthUser = {
                     id: String(data.user.userId),
                     schoolId: String(data.tenant?.schoolId ?? data.user.schoolId),
@@ -48,8 +56,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     name: data.user.name ?? stored.user.name,
                     email: data.user.email ?? stored.user.email,
                     role: data.user.role,
-                    teacherId: data.user.teacherId ? String(data.user.teacherId) : String(data.user.userId)
+                    ...(data.user.role === "TEACHER"
+                        ? { teacherId: data.user.teacherId ? String(data.user.teacherId) : String(data.user.userId) }
+                        : {})
                 };
+
                 saveStoredSession({ accessToken: stored.accessToken, user: nextUser });
                 setToken(stored.accessToken);
                 setUser(nextUser);
@@ -77,12 +88,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             body: payload,
             skipAuth: true
         });
-        if (res.user.role !== "TEACHER") {
-            throw new ApiClientError(`Signed in as ${res.user.role}, which is not permitted in the Teacher Workspace.`, {
-                status: 403,
-                code: "ROLE_ACCESS_DENIED"
-            });
+
+        if (!SUPPORTED_PORTAL_ROLES.has(res.user.role)) {
+            throw new ApiClientError(
+                "This account role does not have access to the Teacher or Student Portal.",
+                { status: 403, code: "ROLE_ACCESS_DENIED" }
+            );
         }
+
         const session = { accessToken: res.accessToken, user: res.user };
         saveStoredSession(session);
         setToken(res.accessToken);
@@ -95,7 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 await apiRequest("/api/v1/auth/logout-all", { method: "POST", body: {} });
             }
         } catch {
-            // Even if network/token already expired, always clear client state cleanly
+            // Even if network/token already expired, always clear client state cleanly.
         } finally {
             saveStoredSession(null);
             setToken(null);
