@@ -677,3 +677,196 @@ button {
 @media (prefers-reduced-motion:reduce) {
   .student-tool-card,.student-nav-link,.student-sidebar { transition:none !important; }
 }
+
+/* Student Portal — Module UI Extensions (reusing Brand Navy, Cream, Coral tokens) */
+.student-nav-badge {
+  display: inline-flex;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-coral);
+  color: #14213D;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.student-avatar-img {
+  object-fit: cover;
+  background: var(--brand-surface-elevated);
+}
+
+.student-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.student-topbar-search-form {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.student-search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.student-topbar-search {
+  width: 195px;
+  padding: 6px 10px 6px 30px;
+  font-size: 0.84rem;
+}
+
+.student-bell-btn {
+  position: relative;
+  min-height: 36px;
+}
+
+.student-bell-badge {
+  display: inline-flex;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-coral);
+  color: #14213D;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.student-progress-track {
+  height: 8px;
+  width: 100%;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-surface-tint);
+  overflow: hidden;
+}
+
+.student-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-navy);
+  transition: width 160ms ease;
+}
+
+.student-progress-fill.accent {
+  background-color: var(--brand-coral);
+}
+
+.student-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.student-stage-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.student-stage-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--brand-surface-elevated);
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.student-stage-tab.active {
+  background: var(--brand-navy);
+  border-color: var(--brand-navy);
+  color: #FFFFFF;
+}
+
+.student-stage-tab.completed {
+  border-color: var(--status-success-border);
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+}
+
+.student-stage-tab.completed.active {
+  background: var(--brand-navy);
+  color: #FFFFFF;
+}
+
+.student-question-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 6px;
+}
+
+.student-q-pill {
+  height: 36px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background: var(--brand-surface-elevated);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.student-q-pill.answered {
+  background: var(--status-success-bg);
+  border-color: var(--status-success-border);
+  color: var(--status-success-text);
+}
+
+.student-q-pill.active {
+  border: 2px solid var(--brand-coral);
+  background: var(--brand-navy);
+  color: #FFFFFF;
+}
+
+.student-option-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--brand-surface-elevated);
+  cursor: pointer;
+}
+
+.student-option-row.selected {
+  border-color: var(--brand-navy);
+  background: var(--brand-cream-soft);
+}
+
+.student-mobile-agenda {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .student-desktop-schedule {
+    display: none;
+  }
+  .student-mobile-agenda {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .student-topbar-search-form {
+    display: none;
+  }
+  .student-topbar-account > span {
+    display: none;
+  }
+}

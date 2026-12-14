@@ -1,12 +1,17 @@
 import { createContext, useContext } from "react";
-import type { TeacherPreferencesMap } from "../../shared/types/api";
+import type { StudentDashboardPreferences, TeacherPreferencesMap } from "../../shared/types/api";
+
+export type CombinedPreferencesMap = Omit<TeacherPreferencesMap, "dashboard.widgets"> & {
+    "dashboard.widgets": TeacherPreferencesMap["dashboard.widgets"];
+    "student.dashboard.widgets"?: StudentDashboardPreferences;
+};
 
 export interface PreferencesContextValue {
-    preferences: TeacherPreferencesMap;
+    preferences: CombinedPreferencesMap;
     schoolTimezone: string;
     loading: boolean;
     reloadPreferences: () => Promise<void>;
-    patchPreferences: (patch: Partial<TeacherPreferencesMap>) => Promise<TeacherPreferencesMap>;
+    patchPreferences: (patch: Partial<CombinedPreferencesMap>) => Promise<CombinedPreferencesMap>;
     formatTime: (isoOrTime: string | null | undefined, tzOverride?: string) => string;
     formatDate: (isoOrDate: string | null | undefined, tzOverride?: string) => string;
 }

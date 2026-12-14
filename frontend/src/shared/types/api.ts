@@ -608,3 +608,580 @@ export interface TeacherProfileData {
         subjects: Array<{ subjectId: string; subjectName: string; subjectCode: string }>;
     }>;
 }
+
+/* ============================================================================
+ * Student Experience Types (Aligned with backend 2026-12-14 contracts)
+ * ========================================================================== */
+
+export type StudentAccessStatus = "ACTIVE_ENROLLMENT" | "NO_ACTIVE_ENROLLMENT";
+
+export type StudentDashboardWidgetKey =
+    | "ENROLLED_SUBJECTS"
+    | "CONTINUE_LEARNING"
+    | "TODAY_CLASSES"
+    | "UPCOMING_CLASSES"
+    | "UPCOMING_ASSESSMENTS"
+    | "LIVE_SESSIONS"
+    | "RECENT_NOTIFICATIONS"
+    | "PROGRESS_SUMMARY";
+
+export interface StudentDashboardPreferences {
+    layoutMode: "STANDARD" | "COMPACT";
+    visibleWidgets: StudentDashboardWidgetKey[];
+    compactMode: boolean;
+}
+
+export interface StudentPreferencesMap {
+    "ui.theme": "light" | "dark" | "system";
+    "ui.language": "en" | "hi" | "es" | "fr";
+    "ui.dateFormat": "YYYY-MM-DD" | "DD/MM/YYYY" | "MM/DD/YYYY";
+    "ui.timeFormat": "12h" | "24h";
+    "ui.displayTimezone": string;
+    "accessibility.highContrast": boolean;
+    "accessibility.reducedMotion": boolean;
+    "student.dashboard.widgets": StudentDashboardPreferences;
+}
+
+export interface StudentEnrollmentRecord {
+    enrollmentId: string;
+    academicYearId: string;
+    academicYearName: string;
+    classId: string;
+    className: string;
+    sectionId: string;
+    sectionName: string;
+    rollNumber: string | null;
+    status: string;
+    enrolledAt: string | null;
+}
+
+export interface StudentEnrollmentResponse {
+    student: {
+        userId: string;
+        name: string;
+        preferredName: string | null;
+        email: string;
+        admissionNumber: string | null;
+    };
+    school: {
+        schoolId: string;
+        schoolCode: string;
+        schoolName: string;
+        timezone: string;
+    };
+    activeEnrollment: StudentEnrollmentRecord | null;
+    previousEnrollments: StudentEnrollmentRecord[];
+    accessStatus: StudentAccessStatus;
+}
+
+export interface StudentSubjectSummary {
+    subjectId: string;
+    name: string;
+    code: string;
+    publishedLessonCount: number;
+    topicCount: number;
+    completedLessonsCount: number;
+    inProgressLessonsCount: number;
+}
+
+export interface StudentResumeLessonItem {
+    lessonId: string;
+    publicId?: string;
+    publishedVersionId: string;
+    title: string;
+    subjectId: string;
+    subjectName: string;
+    progressState: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+    completionPercentage: number;
+    lastStageId: string | null;
+    lastBlockId: string | null;
+    lastPosition: {
+        slideNumber?: number;
+        playbackMs?: number;
+        scrollRatio?: number;
+    } | null;
+    lastActivityAt: string | null;
+}
+
+export interface StudentTimetableOccurrence {
+    occurrenceId: string;
+    scheduleId: string;
+    date: string;
+    dayOfWeek: number;
+    periodNumber: number;
+    startTime: string;
+    endTime: string;
+    startsAt: string;
+    endsAt: string;
+    timezone: string;
+    classId: string;
+    className: string;
+    sectionId: string;
+    sectionName: string;
+    subjectId: string;
+    subjectName: string;
+    subjectCode: string;
+    teacherName: string | null;
+    room: string | null;
+    scheduleStatus: "SCHEDULED" | "CANCELLED" | "RESCHEDULED" | "SUBSTITUTED" | "ROOM_CHANGED" | "HOLIDAY_CLOSURE";
+    isActive: boolean;
+    isSubstituted: boolean;
+    exception: {
+        exceptionType: string;
+        reason?: string | null;
+    } | null;
+    lessonId: string | null;
+    lessonVersionId: string | null;
+    lessonStatus: string | null;
+    liveSessionId: string | null;
+    sessionStatus: string | null;
+}
+
+export interface StudentCalendarEvent {
+    eventId: string;
+    title: string;
+    description: string | null;
+    eventType: string;
+    startDate: string;
+    endDate: string;
+    scope: string;
+    classId: string | null;
+    sectionId: string | null;
+    blocksRegularClasses: boolean;
+}
+
+export interface StudentAssessmentListItem {
+    assignmentId: string;
+    publicId: string;
+    assessmentId: string;
+    assessmentVersionId: string;
+    title: string;
+    assessmentType: string;
+    durationMinutes: number | null;
+    totalMarks: number;
+    classId: string;
+    className: string;
+    sectionId: string;
+    sectionName: string;
+    subjectId: string;
+    subjectName: string;
+    availableFrom: string;
+    availableUntil: string;
+    assignmentStatus: "SCHEDULED" | "ACTIVE" | "CLOSED" | "CANCELLED";
+    attemptLimit: number;
+    attemptsUsed: number;
+}
+
+export interface StudentLiveSessionItem {
+    sessionId: string;
+    publicId?: string;
+    sessionTitle: string;
+    sessionStatus: "CREATED" | "WAITING" | "LIVE" | "RECONNECTING" | "COMPLETED" | "CANCELLED";
+    classId: string;
+    className: string | null;
+    sectionId: string;
+    sectionName: string | null;
+    subjectId: string;
+    subjectName: string | null;
+    teacherName?: string | null;
+    waitingRoomEnabled?: boolean;
+    scheduledStartAt?: string | null;
+    actualStartedAt?: string | null;
+    actualEndedAt?: string | null;
+    lessonId?: string | null;
+    lessonVersionId?: string | null;
+}
+
+export interface StudentDashboardData {
+    student: {
+        userId: string;
+        name: string;
+        preferredName: string | null;
+        admissionNumber: string | null;
+    };
+    schoolTimezone: string;
+    date: string;
+    accessStatus: StudentAccessStatus;
+    activeEnrollment: StudentEnrollmentRecord | null;
+    enrolledSubjects: StudentSubjectSummary[];
+    todayClasses: StudentTimetableOccurrence[];
+    upcomingClasses: StudentTimetableOccurrence[];
+    continueLearning: StudentResumeLessonItem | null;
+    upcomingAssessments: StudentAssessmentListItem[];
+    liveSessions: StudentLiveSessionItem[];
+    recentNotifications: NotificationItem[];
+    unreadNotificationsCount: number | null;
+    progressSummary: {
+        overallMasteryStatus: string | null;
+        releasedAssessmentsAverage: number | null;
+        releasedAssessmentsCount: number | null;
+        completedLessonsCount: number | null;
+        inProgressLessonsCount: number | null;
+        officialAttendance: {
+            status: "UNAVAILABLE";
+            reason: string;
+        };
+    };
+    sources: {
+        timetable: SourceAvailability;
+        learning: SourceAvailability;
+        assessments: SourceAvailability;
+        liveClassroom: SourceAvailability;
+        notifications: SourceAvailability;
+        progress: SourceAvailability;
+    };
+    generatedAt: string;
+}
+
+export interface StudentObjectiveItem {
+    objectiveId: string;
+    code: string | null;
+    text: string;
+    bloomLevel: string | null;
+}
+
+export interface StudentTopicItem {
+    topicId: string;
+    title: string;
+    description: string | null;
+    estimatedMinutes: number;
+    displayOrder: number;
+    chapterId: string;
+    chapterTitle: string;
+    chapterOrder: number;
+    unitId: string;
+    unitTitle: string;
+    unitOrder: number;
+    classId: string;
+    publishedLessonCount: number;
+    completedLessonsCount: number;
+    objectives: StudentObjectiveItem[];
+}
+
+export interface StudentChapterItem {
+    chapterId: string;
+    title: string;
+    displayOrder: number;
+    unitId: string;
+    unitTitle: string;
+    unitOrder: number;
+    classId: string;
+    topicCount: number;
+    publishedLessonCount: number;
+    completedLessonsCount: number;
+    topics: StudentTopicItem[];
+}
+
+export interface StudentLessonSummaryItem {
+    lessonId: string;
+    publicId: string;
+    publishedVersionId: string;
+    versionNumber: number;
+    title: string;
+    description: string | null;
+    durationMinutes: number;
+    publishedAt: string | null;
+    classId: string;
+    className: string;
+    academicYearId: string;
+    academicYearName: string;
+    subjectId: string;
+    subjectName: string;
+    subjectCode: string;
+    primaryTopicId: string | null;
+    primaryTopicTitle: string | null;
+    progressState: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+    completionPercentage: number;
+    learningScope?: "CURRENT" | "REVISION";
+    lastActivityAt: string | null;
+    completedAt: string | null;
+}
+
+export interface StudentLessonMediaRef {
+    mediaAssetId: string;
+    mimeType: string;
+    originalFilename: string;
+    downloadUrl: string | null;
+    expiresInSeconds: number | null;
+}
+
+export interface StudentLessonSlideElement {
+    id: string;
+    publicId: string;
+    elementType: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    elementData: Record<string, unknown>;
+    mediaAssets: Array<{ mediaAssetId: string; downloadUrl: string | null; expiresInSeconds: number | null }>;
+}
+
+export interface StudentLessonSlide {
+    id: string;
+    publicId: string;
+    slideNumber: number;
+    title: string | null;
+    layout: string;
+    elements: StudentLessonSlideElement[];
+}
+
+export interface StudentLessonBlock {
+    id: string;
+    publicId: string;
+    blockType: string;
+    title: string;
+    visibility: "ALL" | "STUDENT";
+    sortOrder: number;
+    durationMinutes: number;
+    contentData: Record<string, unknown>;
+    mediaRefs: StudentLessonMediaRef[];
+    resourceRefs: Array<{
+        id: string;
+        contentItemId: string;
+        contentItemVersionId: string;
+        usageType: string;
+        resourceTitle: string;
+        versionNumber: number;
+    }>;
+    presentation: {
+        id: string;
+        publicId: string;
+        title: string;
+        slides: StudentLessonSlide[];
+    } | null;
+}
+
+export interface StudentLessonStage {
+    id: string;
+    publicId: string;
+    stageType: string;
+    title: string;
+    description: string | null;
+    sortOrder: number;
+    estimatedDurationMinutes: number;
+    blocks: StudentLessonBlock[];
+}
+
+export interface StudentLessonDetailResponse {
+    lesson: {
+        lessonId: string;
+        publicId: string;
+        publishedVersionId: string;
+        versionNumber: number;
+        title: string;
+        description: string | null;
+        durationMinutes: number;
+        publishedAt: string | null;
+        classId: string;
+        className: string;
+        subjectId: string;
+        subjectName: string;
+        subjectCode: string;
+        academicYearId: string;
+        academicYearName: string;
+        learningScope: "CURRENT" | "REVISION";
+    };
+    objectives: Array<{ id: string; curriculumObjectiveId: string | null; text: string; sourceType: string }>;
+    topics: Array<{ topicId: string; title: string; isPrimary: boolean }>;
+    stages: StudentLessonStage[];
+    progress: {
+        progressId: string | null;
+        progressState: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+        completionPercentage: number;
+        completedStageIds: string[];
+        lastStageId: string | null;
+        lastBlockId: string | null;
+        lastPosition: { slideNumber?: number; playbackMs?: number; scrollRatio?: number } | null;
+        startedAt: string | null;
+        lastActivityAt: string | null;
+        completedAt: string | null;
+    };
+}
+
+export interface StudentAssignmentDetailResponse {
+    assignment: {
+        id: string;
+        publicId: string;
+        title: string;
+        assessmentType: string;
+        instructions: string | null;
+        durationMinutes: number | null;
+        totalMarks: number;
+        className: string;
+        sectionName: string;
+        subjectName: string;
+        availableFrom: string;
+        availableUntil: string;
+        assignmentStatus: "SCHEDULED" | "ACTIVE" | "CLOSED" | "CANCELLED";
+        attemptLimit: number;
+        resultReleaseMode: string;
+    };
+    attempts: Array<{
+        id: string;
+        attemptNumber: number;
+        attemptStatus: "IN_PROGRESS" | "SUBMITTED" | "GRADED" | "VOIDED";
+        startedAt: string;
+        deadlineAt: string;
+        submittedAt: string | null;
+    }>;
+}
+
+export interface StudentAttemptQuestionItem {
+    versionQuestionId: string;
+    questionVersionId: string;
+    sortOrder: number;
+    sectionLabel: string | null;
+    questionType: string;
+    marks: number;
+    negativeMarks: number;
+    isRequired: boolean;
+    promptData: Record<string, unknown>;
+    response: {
+        responseId: string;
+        responseData: unknown;
+        answerStatus: string;
+        responseRevision: number;
+        lastSavedAt: string | null;
+        scoreAwarded?: number | null;
+        feedback?: string | null;
+    } | null;
+    answerConfig?: Record<string, unknown>;
+}
+
+export interface StudentAttemptDetailResponse {
+    attempt: {
+        id: string;
+        publicId: string;
+        assignmentId: string;
+        attemptNumber: number;
+        attemptStatus: "IN_PROGRESS" | "SUBMITTED" | "GRADED" | "VOIDED";
+        startedAt: string;
+        deadlineAt: string;
+        submittedAt: string | null;
+    };
+    assignment: {
+        id: string;
+        title: string;
+        assessmentType: string;
+        instructions: string | null;
+        durationMinutes: number | null;
+        totalMarks: number;
+        passingMarks: number | null;
+        availableFrom: string;
+        availableUntil: string;
+        resultReleaseMode: string;
+    };
+    result: {
+        resultStatus: string;
+        isReleased: boolean;
+        totalMarks?: number;
+        marksAwarded: number | null;
+        percentage: number | null;
+        gradeLabel: string | null;
+        releasedAt?: string | null;
+    };
+    questions: StudentAttemptQuestionItem[];
+}
+
+export interface StudentMetricEnvelope {
+    value: number | null;
+    numerator: number | null;
+    denominator: number | null;
+    sampleSize: number;
+    sufficiencyStatus: "AVAILABLE" | "NOT_ASSESSED" | "INSUFFICIENT_DATA" | "UNAVAILABLE";
+    sourceAvailability: SourceAvailability;
+    reason?: string;
+    formulaKey: string;
+}
+
+export interface StudentProgressOverviewResponse {
+    window: { from: string; to: string; timezone: string };
+    accessStatus: StudentAccessStatus;
+    activeEnrollment: StudentEnrollmentRecord | null;
+    overallMasteryStatus: string;
+    metrics: {
+        releasedAssessmentAverage: StudentMetricEnvelope;
+        assessmentCompletionRate: StudentMetricEnvelope;
+        lessonCompletionRate: StudentMetricEnvelope;
+        classroomParticipationRate: StudentMetricEnvelope;
+        officialAttendanceRate: StudentMetricEnvelope;
+    };
+    lessonCounts: {
+        totalAccessible: number;
+        completed: number;
+        inProgress: number;
+        notStarted: number;
+    };
+    topicMastery: Array<{
+        topicId: string;
+        topicTitle: string;
+        chapterTitle: string;
+        unitTitle: string;
+        subjectId: string;
+        masteryStatus: string;
+        metric: StudentMetricEnvelope;
+    }>;
+    recentAssessments: Array<{
+        attemptId: string;
+        assignmentId: string;
+        title: string;
+        subjectId: string;
+        subjectName: string;
+        subjectCode: string;
+        submittedAt: string | null;
+        isReleased: boolean;
+        resultStatus: string;
+        marksAwarded: number | null;
+        totalMarks: number | null;
+        percentage: number | null;
+        gradeLabel: string | null;
+    }>;
+    recentLessons: StudentLessonSummaryItem[];
+}
+
+export interface StudentSubjectProgressItem {
+    subjectId: string;
+    subjectName: string;
+    subjectCode: string;
+    masteryStatus: string;
+    releasedAssessmentAverage: StudentMetricEnvelope;
+    lessonsTotal: number;
+    lessonsCompleted: number;
+    lessonsInProgress: number;
+    topicCount: number;
+}
+
+export interface StudentProfileResponse {
+    identity: {
+        userId: string;
+        name: string;
+        email: string;
+        role: "STUDENT";
+        admissionNumber: string | null;
+        lastLoginAt: string | null;
+    };
+    school: {
+        schoolId: string;
+        schoolCode: string;
+        schoolName: string;
+        timezone: string;
+    };
+    accessStatus: StudentAccessStatus;
+    activeEnrollment: StudentEnrollmentRecord | null;
+    previousEnrollments: StudentEnrollmentRecord[];
+    profile: {
+        preferredName: string | null;
+        bio: string | null;
+        avatar: {
+            mediaAssetId: string;
+            downloadUrl: string | null;
+            mimeType?: string;
+            expiresInSeconds?: number;
+            unavailableReason?: string;
+        } | null;
+        version: number;
+        updatedAt: string | null;
+    };
+}
+

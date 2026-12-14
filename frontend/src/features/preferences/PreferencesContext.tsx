@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../../shared/api/client";
 import { useAuth } from "../auth/authContextDef";
-import type { TeacherPreferencesMap } from "../../shared/types/api";
+import type { CombinedPreferencesMap } from "./preferencesContextDef";
 import { PreferencesContext } from "./preferencesContextDef";
 
-const DEFAULT_PREFERENCES: TeacherPreferencesMap = {
+const DEFAULT_PREFERENCES: CombinedPreferencesMap = {
     "ui.theme": "light",
     "ui.language": "en",
     "ui.dateFormat": "YYYY-MM-DD",
@@ -24,20 +24,41 @@ const DEFAULT_PREFERENCES: TeacherPreferencesMap = {
         ],
         defaultUpcomingDays: 7,
         compactMode: false
+    },
+    "student.dashboard.widgets": {
+        layoutMode: "STANDARD",
+        visibleWidgets: [
+            "ENROLLED_SUBJECTS",
+            "CONTINUE_LEARNING",
+            "TODAY_CLASSES",
+            "UPCOMING_CLASSES",
+            "UPCOMING_ASSESSMENTS",
+            "LIVE_SESSIONS",
+            "RECENT_NOTIFICATIONS",
+            "PROGRESS_SUMMARY"
+        ],
+        compactMode: false
     }
 };
 
 export function PreferencesProvider({ children }: { children: React.ReactNode }) {
     const { user, token } = useAuth();
-    const [preferences, setPreferences] = useState<TeacherPreferencesMap>(DEFAULT_PREFERENCES);
+    const [preferences, setPreferences] = useState<CombinedPreferencesMap>(DEFAULT_PREFERENCES);
     const [schoolTimezone, setSchoolTimezone] = useState<string>("Asia/Kolkata");
     const [loading, setLoading] = useState<boolean>(false);
 
+    const resolveEndpointForRole = (role: string | undefined): string | null => {
+        if (role === "TEACHER") return "/api/v1/teacher/preferences";
+        if (role === "STUDENT") return "/api/v1/student/preferences";
+        return null;
+    };
+
     const reloadPreferences = useCallback(async () => {
-        if (!token || !user || user.role !== "TEACHER") return;
+        const endpoint = resolveEndpointForRole(user?.role);
+        if (!token || !endpoint) return;
         setLoading(true);
         try {
-            const data = await apiRequest<{ preferences: TeacherPreferencesMap; schoolTimezone: string }>("/api/v1/teacher/preferences");
+            const data = await apiRequest<{ preferences: Partial<CombinedPreferencesMap>; schoolTimezone: string }>(endpoint);
             setPreferences({
                 ...DEFAULT_PREFERENCES,
                 ...data.preferences
@@ -48,17 +69,17 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
         } finally {
             setLoading(false);
         }
-    }, [token, user]);
+    }, [token, user?.role]);
 
     useEffect(() => {
-        if (!token || !user || user.role !== "TEACHER") {
+        if (!token || !resolveEndpointForRole(user?.role)) {
             setPreferences(DEFAULT_PREFERENCES);
             setSchoolTimezone("Asia/Kolkata");
             setLoading(false);
             return;
         }
         void reloadPreferences();
-    }, [token, user, reloadPreferences]);
+    }, [token, user?.role, reloadPreferences]);
 
     useEffect(() => {
         const root = document.documentElement;
@@ -69,11 +90,12 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
         root.setAttribute("data-reduced-motion", preferences["accessibility.reducedMotion"] ? "true" : "false");
     }, [preferences]);
 
-    const patchPreferences = useCallback(async (patch: Partial<TeacherPreferencesMap>) => {
-        if (user?.role !== "TEACHER") {
-            throw new Error("Preferences are not available for this portal yet.");
+    const patchPreferences = useCallback(async (patch: Partial<CombinedPreferencesMap>) => {
+        const endpoint = resolveEndpointForRole(user?.role);
+        if (!endpoint) {
+            throw new Error("Preferences are not available for this portal role.");
         }
-        const updated = await apiRequest<{ preferences: TeacherPreferencesMap; schoolTimezone: string }>("/api/v1/teacher/preferences", {
+        const updated = await apiRequest<{ preferences: Partial<CombinedPreferencesMap>; schoolTimezone: string }>(endpoint, {
             method: "PATCH",
             body: patch
         });
@@ -81,7 +103,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
         setPreferences(merged);
         setSchoolTimezone(updated.schoolTimezone || schoolTimezone);
         return merged;
-    }, [schoolTimezone, user]);
+    }, [schoolTimezone, user?.role]);
 
     const formatTime = useCallback((isoOrTime: string | null | undefined, tzOverride?: string) => {
         if (!isoOrTime) return "—";

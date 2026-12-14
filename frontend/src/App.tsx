@@ -5,7 +5,17 @@ import { PreferencesProvider } from "./features/preferences/PreferencesContext";
 import { TeacherDashboardLayout } from "./shared/components/TeacherDashboardLayout";
 import { StudentLayout } from "./features/student/layout/StudentLayout";
 import { StudentDashboardPage } from "./features/student/dashboard/StudentDashboardPage";
-import { StudentSectionPage } from "./features/student/shared/StudentSectionPage";
+import { MyLearningPage } from "./features/student/learning/MyLearningPage";
+import { SubjectDetailPage } from "./features/student/learning/SubjectDetailPage";
+import { LessonPlayerPage } from "./features/student/learning/LessonPlayerPage";
+import { StudentAssessmentsPage } from "./features/student/assessments/StudentAssessmentsPage";
+import { StudentAssessmentDetailPage } from "./features/student/assessments/StudentAssessmentDetailPage";
+import { StudentAttemptPage } from "./features/student/assessments/StudentAttemptPage";
+import { StudentTimetablePage } from "./features/student/timetable/StudentTimetablePage";
+import { StudentLiveClassroomPage } from "./features/student/live-classes/StudentLiveClassroomPage";
+import { StudentProgressPage } from "./features/student/progress/StudentProgressPage";
+import { StudentNotificationsPage } from "./features/student/notifications/StudentNotificationsPage";
+import { StudentProfilePage } from "./features/student/profile/StudentProfilePage";
 import { RequireRole, RoleHomeRedirect } from "./features/auth/RoleRoutes";
 import { TeacherDashboardPage } from "./features/teacher-dashboard/TeacherDashboardPage";
 import { MyClassesPage } from "./features/classes/MyClassesPage";
@@ -65,69 +75,17 @@ export function App() {
                         >
                             <Route index element={<Navigate to="dashboard" replace />} />
                             <Route path="dashboard" element={<StudentDashboardPage />} />
-                            <Route
-                                path="learning"
-                                element={
-                                    <StudentSectionPage
-                                        title="My Learning"
-                                        description="Your enrolled subjects, topics and published lessons will be available here."
-                                    />
-                                }
-                            />
-                            <Route
-                                path="assessments"
-                                element={
-                                    <StudentSectionPage
-                                        title="Assessments"
-                                        description="Your assigned assessments, attempts and released results will be available here."
-                                    />
-                                }
-                            />
-                            <Route
-                                path="timetable"
-                                element={
-                                    <StudentSectionPage
-                                        title="Timetable"
-                                        description="Your class schedule and school calendar will be available here."
-                                    />
-                                }
-                            />
-                            <Route
-                                path="live-classroom"
-                                element={
-                                    <StudentSectionPage
-                                        title="Live Classes"
-                                        description="Your eligible live classroom sessions will be available here."
-                                    />
-                                }
-                            />
-                            <Route
-                                path="progress"
-                                element={
-                                    <StudentSectionPage
-                                        title="My Progress"
-                                        description="Your own learning evidence and concept progress will be available here."
-                                    />
-                                }
-                            />
-                            <Route
-                                path="notifications"
-                                element={
-                                    <StudentSectionPage
-                                        title="Notifications"
-                                        description="School announcements and learning alerts will be available here."
-                                    />
-                                }
-                            />
-                            <Route
-                                path="profile"
-                                element={
-                                    <StudentSectionPage
-                                        title="Profile & Settings"
-                                        description="Your student profile and preferences will be available here."
-                                    />
-                                }
-                            />
+                            <Route path="learning" element={<MyLearningPage />} />
+                            <Route path="learning/subjects/:subjectId" element={<SubjectDetailPage />} />
+                            <Route path="lessons/:lessonId" element={<LessonPlayerPage />} />
+                            <Route path="assessments" element={<StudentAssessmentsPage />} />
+                            <Route path="assessments/:assignmentId" element={<StudentAssessmentDetailPage />} />
+                            <Route path="attempts/:attemptId" element={<StudentAttemptPage />} />
+                            <Route path="timetable" element={<StudentTimetablePage />} />
+                            <Route path="live-classroom" element={<StudentLiveClassroomPage />} />
+                            <Route path="progress" element={<StudentProgressPage />} />
+                            <Route path="notifications" element={<StudentNotificationsPage />} />
+                            <Route path="profile" element={<StudentProfilePage />} />
                         </Route>
 
                         <Route path="*" element={<RoleHomeRedirect />} />
