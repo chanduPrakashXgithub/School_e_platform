@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+    Bell,
     BookOpen,
     CalendarDays,
     ClipboardCheck,
@@ -8,6 +9,7 @@ import {
     Menu,
     Radio,
     TrendingUp,
+    UserRound,
     X
 } from "lucide-react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -19,7 +21,9 @@ const STUDENT_NAV_ITEMS = [
     { to: "/student/assessments", label: "Assessments", icon: <ClipboardCheck size={18} /> },
     { to: "/student/timetable", label: "Timetable", icon: <CalendarDays size={18} /> },
     { to: "/student/live-classroom", label: "Live Classes", icon: <Radio size={18} /> },
-    { to: "/student/progress", label: "My Progress", icon: <TrendingUp size={18} /> }
+    { to: "/student/progress", label: "My Progress", icon: <TrendingUp size={18} /> },
+    { to: "/student/notifications", label: "Notifications", icon: <Bell size={18} /> },
+    { to: "/student/profile", label: "Profile & Settings", icon: <UserRound size={18} /> }
 ];
 
 const ROUTE_TITLES = [
