@@ -392,10 +392,36 @@ export interface StudioLessonDetail {
 }
 
 /* Live Classroom */
+export interface LiveClassroomStudioSection {
+    id: string;
+    publicId?: string;
+    sectionType: string;
+    title: string;
+    contentText: string;
+    origin: "SOURCE_DERIVED" | "AI_GENERATED" | "TEACHER_AUTHORED" | string;
+    sourceLocator?: string | null;
+    sortOrder?: number;
+}
+
+export interface LiveClassroomProviderInfo {
+    provider: "WEBRTC_MESH" | "LIVEKIT" | "JITSI" | string;
+    supportsScreenShare: boolean;
+    supportsRecording: boolean;
+    recordingReason: string | null;
+    maxRecommendedParticipants: number;
+    scaleNotice: string | null;
+    livekitUrl: string | null;
+    jitsiDomain: string | null;
+    hasTurnServer: boolean;
+    iceServers?: RTCIceServer[];
+}
+
 export interface LiveClassroomSession {
     sessionId: string;
     publicId: string;
     sessionTitle: string;
+    description?: string | null;
+    meetingInstructions?: string | null;
     sessionStatus: "CREATED" | "WAITING" | "LIVE" | "RECONNECTING" | "COMPLETED" | "CANCELLED";
     classId: string;
     className: string | null;
@@ -403,11 +429,22 @@ export interface LiveClassroomSession {
     sectionName: string | null;
     subjectId: string;
     subjectName: string | null;
+    topicId?: string | null;
+    topicTitle?: string | null;
     teacherId: string;
+    teacherName?: string | null;
     lessonId: string | null;
+    lessonTitle?: string | null;
     lessonVersionId: string | null;
     lessonScheduleId: string | null;
     waitingRoomEnabled: boolean;
+    videoProvider?: string;
+    providerRoomName?: string;
+    recordingEnabled?: boolean;
+    allowStudentMic?: boolean;
+    allowStudentCamera?: boolean;
+    allowStudentScreenShare?: boolean;
+    expectedDurationMinutes?: number;
     controlRevision: number;
     timezone: string;
     scheduledStartAt: string | null;
@@ -417,8 +454,14 @@ export interface LiveClassroomSession {
 
 export interface LiveClassroomSnapshot {
     session: LiveClassroomSession;
+    provider?: LiveClassroomProviderInfo;
     presentationState: {
         presentationStatus: string;
+        presentationMode?: "CAMERA" | "LESSON_STUDIO" | "SCREEN_SHARE" | "VIDEO";
+        activeSectionIndex?: number;
+        activePresenterUserId?: string | null;
+        screenSharingUserId?: string | null;
+        zoomLevel?: number;
         currentStageId: string | null;
         currentBlockId: string | null;
         currentSlideId: string | null;
@@ -430,6 +473,7 @@ export interface LiveClassroomSnapshot {
     lesson: {
         stages: StudioDraftStage[];
     } | null;
+    studioSections?: LiveClassroomStudioSection[];
 }
 
 /* Assessments */
@@ -788,8 +832,17 @@ export interface StudentLiveSessionItem {
     scheduledStartAt?: string | null;
     actualStartedAt?: string | null;
     actualEndedAt?: string | null;
+    expectedDurationMinutes?: number;
+    description?: string | null;
+    meetingInstructions?: string | null;
     lessonId?: string | null;
+    lessonTitle?: string | null;
     lessonVersionId?: string | null;
+    topicTitle?: string | null;
+    allowStudentMic?: boolean;
+    allowStudentCamera?: boolean;
+    allowStudentScreenShare?: boolean;
+    videoProvider?: string;
 }
 
 export interface StudentDashboardData {

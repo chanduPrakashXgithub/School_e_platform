@@ -4,6 +4,7 @@ import type {
     PaginationMeta,
     StudentLiveSessionItem
 } from "../../../shared/types/api";
+import type { MediaTokenPayload, RecordingItem } from "../../live-classroom/api/live-classroom.api";
 
 export interface StudentLiveQuestionRow {
     questionId?: string;
@@ -32,7 +33,7 @@ export interface StudentLiveActivityRow {
     activityType: string;
     activityStatus?: string;
     status?: string;
-    activityConfig?: { prompt?: string; options?: string[] };
+    activityConfig?: { prompt?: string; question?: string; options?: string[] };
 }
 
 export const studentLiveClassesApi = {
@@ -44,12 +45,17 @@ export const studentLiveClassesApi = {
         return apiRequest("/api/v1/student/live-classroom/sessions", { query });
     },
 
+    listAllRecordings(): Promise<{ items: Array<{ id: string; sessionId: string; title: string; sessionTitle: string; subjectName: string; teacherName: string; externalUrl?: string | null; durationSeconds?: number | null; createdAt: string }> }> {
+        return apiRequest("/api/v1/student/live-classroom/recordings");
+    },
+
     joinSession(sessionId: string): Promise<{
         sessionId: string;
         participantId: string;
         participantStatus: string;
         connectionStatus: string;
         wsPath: string;
+        mediaToken?: MediaTokenPayload;
     }> {
         return apiRequest(`/api/v1/student/live-classroom/sessions/${sessionId}/join`, {
             method: "POST",
@@ -71,11 +77,14 @@ export const studentLiveClassesApi = {
         return apiRequest(`/api/v1/live-classroom/sessions/${sessionId}/snapshot`);
     },
 
-    reconnectSession(sessionId: string, lastEventSequence?: number): Promise<LiveClassroomSnapshot> {
-        return apiRequest(`/api/v1/live-classroom/sessions/${sessionId}/reconnect`, {
-            method: "POST",
-            body: lastEventSequence !== undefined ? { lastEventSequence } : {}
-        });
+    async reconnectSession(sessionId: string, lastAppliedSequence = 0): Promise<LiveClassroomSnapshot | null> {
+        const res = await apiRequest<{ syncMode: string; snapshot?: LiveClassroomSnapshot } | LiveClassroomSnapshot>(
+            `/api/v1/live-classroom/sessions/${sessionId}/reconnect`,
+            { method: "POST", body: { lastAppliedSequence } }
+        );
+        if ("snapshot" in res && res.snapshot) return res.snapshot;
+        if ("session" in res) return res as LiveClassroomSnapshot;
+        return null;
     },
 
     leaveSession(sessionId: string): Promise<{ sessionId: string; participantStatus: string }> {
@@ -85,26 +94,28 @@ export const studentLiveClassesApi = {
         });
     },
 
-    listActivities(sessionId: string): Promise<{ activities: StudentLiveActivityRow[] }> {
-        return apiRequest(`/api/v1/live-classroom/sessions/${sessionId}/activities`);
+    async listActivities(sessionId: string): Promise<{ activities: StudentLiveActivityRow[] }> {
+        const res = await apiRequest<StudentLiveActivityRow[] | { activities?: StudentLiveActivityRow[] }>(`/api/v1/live-classroom/sessions/${sessionId}/activities`);
+        return { activities: Array.isArray(res) ? res : res.activities ?? [] };
     },
 
     submitActivityResponse(
         sessionId: string,
         activityId: string,
-        responseData: unknown
-    ): Promise<{ responseId: string; responseStatus: string }> {
+        responsePayload: Record<string, unknown>
+    ): Promise<{ responseId: string; duplicate?: boolean; submittedAt?: string }> {
         return apiRequest(`/api/v1/live-classroom/sessions/${sessionId}/activities/${activityId}/responses`, {
             method: "POST",
-            body: { responseData }
+            body: { responsePayload }
         });
     },
 
-    listQuestions(sessionId: string): Promise<{ questions: StudentLiveQuestionRow[] }> {
-        return apiRequest(`/api/v1/live-classroom/sessions/${sessionId}/questions`);
+    async listQuestions(sessionId: string): Promise<{ questions: StudentLiveQuestionRow[] }> {
+        const res = await apiRequest<StudentLiveQuestionRow[] | { questions?: StudentLiveQuestionRow[] }>(`/api/v1/live-classroom/sessions/${sessionId}/questions`);
+        return { questions: Array.isArray(res) ? res : res.questions ?? [] };
     },
 
-    submitQuestion(sessionId: string, questionText: string): Promise<{ questionId: string; status: string }> {
+    submitQuestion(sessionId: string, questionText: string): Promise<{ questionId: string; questionStatus: string }> {
         return apiRequest(`/api/v1/live-classroom/sessions/${sessionId}/questions`, {
             method: "POST",
             body: { questionText }
@@ -120,5 +131,22 @@ export const studentLiveClassesApi = {
             method: "POST",
             body: { messageText }
         });
+    },
+
+    updateMediaState(sessionId: string, body: { isMicMuted?: boolean; isCameraOff?: boolean }) {
+        return apiRequest(`/api/v1/live-classroom/sessions/${sessionId}/media-state`, { method: "POST", body });
+    },
+
+    setHandState(sessionId: string, raised: boolean) {
+        return apiRequest(`/api/v1/live-classroom/sessions/${sessionId}/hand`, { method: "POST", body: { raised } });
+    },
+
+    listSessionRecordings(sessionId: string) {
+        return apiRequest<{ items: RecordingItem[] }>(`/api/v1/live-classroom/sessions/${sessionId}/recordings`);
+    },
+
+    async listSessionParticipants(sessionId: string) {
+        const res = await apiRequest<Array<{ userId: string; name?: string; participantRole?: string; isMicMuted?: boolean | number; isCameraOff?: boolean | number; isHandRaised?: boolean | number }> | { items?: Array<{ userId: string; name?: string; participantRole?: string; isMicMuted?: boolean | number; isCameraOff?: boolean | number; isHandRaised?: boolean | number }> }>(`/api/v1/live-classroom/sessions/${sessionId}/participants`);
+        return Array.isArray(res) ? res : res.items ?? [];
     }
 };

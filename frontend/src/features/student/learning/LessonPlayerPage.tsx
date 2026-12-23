@@ -7,6 +7,7 @@ import {
     ChevronRight,
     ExternalLink,
     FileText,
+    Sparkles,
     Target
 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
@@ -211,7 +212,24 @@ export function LessonPlayerPage() {
     const [savingProgress, setSavingProgress] = useState(false);
     const [error, setError] = useState<{ message: string; code?: string } | null>(null);
     const [statusMessage, setStatusMessage] = useState<string | null>(null);
+    const [aiBusy, setAiBusy] = useState(false);
+    const [aiResult, setAiResult] = useState<{ title: string; explanation: string; keyPoints: string[]; practiceQuestions: Array<{ question: string; hint: string }>; model: string } | null>(null);
+    const [aiError, setAiError] = useState<string | null>(null);
     const eventSeqRef = useRef(0);
+
+    const runStudentAi = async (action: "EXPLAIN_SIMPLER" | "SUMMARIZE" | "PRACTICE_QUESTIONS") => {
+        if (!lessonId) return;
+        setAiBusy(true);
+        setAiError(null);
+        try {
+            const res = await studentLearningApi.aiAssist(lessonId, { action });
+            setAiResult(res);
+        } catch (err) {
+            setAiError(err instanceof Error ? err.message : "AI Study Assistant is unavailable right now.");
+        } finally {
+            setAiBusy(false);
+        }
+    };
 
     const nextClientEventId = (prefix: string) => {
         eventSeqRef.current += 1;
@@ -515,6 +533,51 @@ export function LessonPlayerPage() {
                             </div>
                         </section>
                     ) : null}
+
+                    {/* Gemini AI Study Assistant (strictly grounded in this published lesson) */}
+                    <section className="card stack-sm" style={{ gridColumn: "1 / -1", borderLeft: "4px solid #FF6B5B" }}>
+                        <div className="row-between" style={{ flexWrap: "wrap", gap: "8px" }}>
+                            <div>
+                                <strong style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                                    <Sparkles size={16} style={{ color: "#FF6B5B" }} /> AI Study Assistant (Published Lesson Only)
+                                </strong>
+                                <p className="card-subtitle" style={{ margin: "2px 0 0" }}>
+                                    Ask Gemini to simplify, summarize, or generate practice questions strictly from this published lesson.
+                                </p>
+                            </div>
+                            <div className="row-wrap" style={{ gap: "6px" }}>
+                                <button type="button" className="btn btn-secondary btn-sm" disabled={aiBusy} onClick={() => void runStudentAi("EXPLAIN_SIMPLER")}>Explain Simpler</button>
+                                <button type="button" className="btn btn-secondary btn-sm" disabled={aiBusy} onClick={() => void runStudentAi("SUMMARIZE")}>Summarize</button>
+                                <button type="button" className="btn btn-primary btn-sm" disabled={aiBusy} onClick={() => void runStudentAi("PRACTICE_QUESTIONS")}>Practice Questions</button>
+                            </div>
+                        </div>
+                        {aiBusy ? <p className="card-subtitle" style={{ margin: 0 }}>Generating study help with Gemini...</p> : null}
+                        {aiError ? <div style={{ color: "var(--status-error-text)", fontSize: "0.84rem" }}>{aiError}</div> : null}
+                        {aiResult ? (
+                            <div className="card-elevated stack-xs" style={{ padding: "12px" }}>
+                                <div className="row-between">
+                                    <strong>{aiResult.title}</strong>
+                                    <span className="badge badge-neutral">{aiResult.model}</span>
+                                </div>
+                                <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "0.9rem" }}>{aiResult.explanation}</pre>
+                                {aiResult.keyPoints.length > 0 ? (
+                                    <ul style={{ margin: "4px 0 0 18px", fontSize: "0.86rem" }}>
+                                        {aiResult.keyPoints.map((kp, i) => <li key={i}>{kp}</li>)}
+                                    </ul>
+                                ) : null}
+                                {aiResult.practiceQuestions.length > 0 ? (
+                                    <div className="stack-xs" style={{ marginTop: "6px" }}>
+                                        {aiResult.practiceQuestions.map((pq, i) => (
+                                            <div key={i} style={{ fontSize: "0.86rem", padding: "6px 8px", background: "var(--brand-cream-soft)", borderRadius: "var(--radius-xs)" }}>
+                                                <strong>Q{i + 1}:</strong> {pq.question}
+                                                {pq.hint ? <div className="card-subtitle">Hint: {pq.hint}</div> : null}
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : null}
+                            </div>
+                        ) : null}
+                    </section>
                 </div>
             )}
         </div>

@@ -50,6 +50,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     const resolveEndpointForRole = (role: string | undefined): string | null => {
         if (role === "TEACHER") return "/api/v1/teacher/preferences";
         if (role === "STUDENT") return "/api/v1/student/preferences";
+        if (role === "CONTENT_ADMIN") return "/api/v1/course-admin/preferences";
         return null;
     };
 

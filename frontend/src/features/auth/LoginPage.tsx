@@ -3,6 +3,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import { ArrowRight, BookOpenCheck, CheckCircle2, Lock, School } from "lucide-react";
 import { apiRequest, ApiClientError } from "../../shared/api/client";
 import { useAuth } from "./authContextDef";
+import { getPortalPrefix } from "./roleHelpers";
 
 export function LoginPage() {
     const { user, login, authNotice, clearAuthNotice } = useAuth();
@@ -31,7 +32,7 @@ export function LoginPage() {
     }, []);
 
     if (user) {
-        const rolePrefix = user.role === "STUDENT" ? "/student" : "/teacher";
+        const rolePrefix = getPortalPrefix(user.role);
         const fallbackPath = rolePrefix + "/dashboard";
         const isMatchingPortalPath = requestedPath === rolePrefix || requestedPath.startsWith(rolePrefix + "/");
         const destination = isMatchingPortalPath ? requestedPath : fallbackPath;

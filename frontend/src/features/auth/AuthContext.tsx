@@ -3,7 +3,7 @@ import { apiRequest, ApiClientError, loadStoredSession, registerUnauthorizedHand
 import type { AuthUser, LoginPayload, LoginResponse } from "../../shared/types/api";
 import { AuthContext } from "./authContextDef";
 
-const SUPPORTED_PORTAL_ROLES = new Set(["TEACHER", "STUDENT"]);
+const SUPPORTED_PORTAL_ROLES = new Set(["TEACHER", "STUDENT", "CONTENT_ADMIN"]);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [token, setToken] = useState<string | null>(() => loadStoredSession()?.accessToken ?? null);
@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     saveStoredSession(null);
                     setToken(null);
                     setUser(null);
-                    setAuthNotice("Account role " + data.user.role + " does not have access to the Teacher or Student Portal.");
+                    setAuthNotice("Account role " + data.user.role + " does not have access to the Teacher, Student, or Course Admin Portal.");
                     return;
                 }
 
@@ -91,7 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (!SUPPORTED_PORTAL_ROLES.has(res.user.role)) {
             throw new ApiClientError(
-                "Account role " + res.user.role + " does not have access to the Teacher or Student Portal.",
+                "Account role " + res.user.role + " does not have access to the Teacher, Student, or Course Admin Portal.",
                 { status: 403, code: "ROLE_ACCESS_DENIED" }
             );
         }
@@ -106,7 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
             if (!SUPPORTED_PORTAL_ROLES.has(verified.user.role)) {
                 throw new ApiClientError(
-                    "The authenticated account role " + verified.user.role + " is not permitted in the Teacher or Student Portal.",
+                    "The authenticated account role " + verified.user.role + " is not permitted in the Teacher, Student, or Course Admin Portal.",
                     { status: 403, code: "ROLE_ACCESS_DENIED" }
                 );
             }

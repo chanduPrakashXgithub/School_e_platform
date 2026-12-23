@@ -19,7 +19,8 @@ import {
     User,
     X
 } from "lucide-react";
-import { apiRequest, resolveApiUrl, resolveWsUrl } from "../../shared/api/client";
+import { apiRequest, resolveApiUrl } from "../../shared/api/client";
+import { useRealtimeSocket } from "../../shared/hooks/useRealtimeSocket";
 import { useAuth } from "../../features/auth/authContextDef";
 import { usePreferences } from "../../features/preferences/preferencesContextDef";
 import { ModalDialog, StatusBadge } from "../../shared/components/StateViews";
@@ -34,21 +35,30 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
     { to: "/teacher/dashboard", label: "Dashboard", icon: <LayoutDashboard size={17} />, group: "Daily Work" },
+    { to: "/teacher/courses", label: "My Courses", icon: <GraduationCap size={17} />, group: "Daily Work" },
     { to: "/teacher/timetable", label: "Timetable & Calendar", icon: <CalendarDays size={17} />, group: "Daily Work" },
-    { to: "/teacher/studio", label: "Teaching Studio", icon: <BookOpen size={17} />, group: "Instruction" },
-    { to: "/teacher/live-classroom", label: "Live Classroom", icon: <Radio size={17} />, group: "Instruction" },
-    { to: "/teacher/resources", label: "Teaching Resources", icon: <FolderKanban size={17} />, group: "Instruction" },
-    { to: "/teacher/classes", label: "My Classes & Students", icon: <GraduationCap size={17} />, group: "Students & Grading" },
-    { to: "/teacher/assessments", label: "Assessments & Grading", icon: <ClipboardCheck size={17} />, group: "Students & Grading" },
+    { to: "/teacher/teaching-resources", label: "Teaching Resources", icon: <FolderKanban size={17} />, group: "Instruction" },
+    { to: "/teacher/studio-workspace", label: "Teaching Studio", icon: <BookOpen size={17} />, group: "Instruction" },
+    { to: "/teacher/my-lessons", label: "My Lessons", icon: <ClipboardCheck size={17} />, group: "Instruction" },
+    { to: "/teacher/lesson-studio", label: "AI & Video Studio", icon: <BookOpen size={17} />, group: "Instruction" },
+    { to: "/teacher/studio", label: "Classic Studio", icon: <BookOpen size={17} />, group: "Instruction" },
+    { to: "/teacher/live-classroom", label: "Live Classes", icon: <Radio size={17} />, group: "Instruction" },
+    { to: "/teacher/classes", label: "Students", icon: <GraduationCap size={17} />, group: "Students & Grading" },
+    { to: "/teacher/assessments", label: "Assessments", icon: <ClipboardCheck size={17} />, group: "Students & Grading" },
     { to: "/teacher/analytics", label: "Learning Analytics", icon: <BarChart3 size={17} />, group: "Students & Grading" },
-    { to: "/teacher/communication", label: "Communication & Alerts", icon: <MessageSquare size={17} />, group: "Community" },
-    { to: "/teacher/profile", label: "Profile & Settings", icon: <Settings size={17} />, group: "Community" }
+    { to: "/teacher/communication", label: "Notifications", icon: <MessageSquare size={17} />, group: "Community" },
+    { to: "/teacher/profile", label: "Settings", icon: <Settings size={17} />, group: "Community" }
 ];
 
 const ROUTE_TITLES: Array<{ prefix: string; title: string; subtitle: string }> = [
     { prefix: "/teacher/dashboard", title: "Teacher Dashboard", subtitle: "Daily schedule, priority work, and classroom readiness" },
     { prefix: "/teacher/timetable", title: "Timetable & Calendar", subtitle: "Weekly commitments, holidays, exceptions, and lesson overlays" },
     { prefix: "/teacher/studio", title: "Teaching Studio", subtitle: "Author, validate, publish, and schedule multi-stage lessons" },
+    { prefix: "/teacher/lesson-studio", title: "AI & Video Studio", subtitle: "Approved curriculum explorer, source-grounded AI generation, and animated video pipeline" },
+    { prefix: "/teacher/courses", title: "My Courses", subtitle: "Assigned academic years, classes, sections, subjects, and curriculum readiness" },
+    { prefix: "/teacher/teaching-resources", title: "Teaching Resources", subtitle: "Course Admin-approved curriculum sources with full-content previews and private notes" },
+    { prefix: "/teacher/studio-workspace", title: "Teaching Studio", subtitle: "Create personalized lessons from approved sources with autosave and section publishing" },
+    { prefix: "/teacher/my-lessons", title: "My Lessons", subtitle: "Manage drafts, source-review alerts, and section-published lessons" },
     { prefix: "/teacher/live-classroom", title: "Live Classroom", subtitle: "Host synchronous lessons, polls, Q&A, and student rosters" },
     { prefix: "/teacher/classroom", title: "Live Classroom", subtitle: "Host synchronous lessons, polls, Q&A, and student rosters" },
     { prefix: "/teacher/classes", title: "My Classes & Students", subtitle: "Assigned sections, student profiles, and academic progress" },
@@ -114,36 +124,21 @@ export function TeacherDashboardLayout() {
     }, [refreshUnreadCount]);
 
     // Subscribe to real-time /ws/notifications for instant badge updates
-    useEffect(() => {
-        if (typeof WebSocket === "undefined") return;
-        let ws: WebSocket | null = null;
-        let closedByEffect = false;
-
-        try {
-            ws = new WebSocket(resolveWsUrl("/ws/notifications"));
-            ws.onmessage = (evt) => {
-                try {
-                    const msg = JSON.parse(String(evt.data));
-                    if (msg?.eventType === "NOTIFICATION.SYNC" && typeof msg.payload?.unreadCount === "number") {
-                        setUnreadCount(msg.payload.unreadCount);
-                    } else if (msg?.eventType === "NOTIFICATION.CREATED") {
-                        setUnreadCount((prev) => prev + 1);
-                    }
-                } catch {
-                    // Ignore malformed WS frames
+    useRealtimeSocket({
+        path: "/ws/notifications",
+        onMessage: (evt) => {
+            try {
+                const msg = JSON.parse(String(evt.data));
+                if (msg?.eventType === "NOTIFICATION.SYNC" && typeof msg.payload?.unreadCount === "number") {
+                    setUnreadCount(msg.payload.unreadCount);
+                } else if (msg?.eventType === "NOTIFICATION.CREATED") {
+                    setUnreadCount((prev) => prev + 1);
                 }
-            };
-        } catch {
-            // Graceful polling/manual fallback when WS is unavailable
-        }
-
-        return () => {
-            closedByEffect = true;
-            if (ws && closedByEffect && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
-                ws.close();
+            } catch {
+                // Ignore malformed WS frames
             }
-        };
-    }, []);
+        }
+    });
 
     const openNotificationQuickDrawer = async () => {
         setNotifModalOpen(true);

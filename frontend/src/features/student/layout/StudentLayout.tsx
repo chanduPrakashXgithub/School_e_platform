@@ -15,7 +15,8 @@ import {
     X
 } from "lucide-react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { resolveApiUrl, resolveWsUrl } from "../../../shared/api/client";
+import { resolveApiUrl } from "../../../shared/api/client";
+import { useRealtimeSocket } from "../../../shared/hooks/useRealtimeSocket";
 import { ModalDialog, StatusBadge } from "../../../shared/components/StateViews";
 import type { NotificationItem } from "../../../shared/types/api";
 import { useAuth } from "../../auth/authContextDef";
@@ -111,32 +112,21 @@ export function StudentLayout() {
     }, [refreshUnreadCount]);
 
     // Subscribe to real-time /ws/notifications for unread badge sync
-    useEffect(() => {
-        if (typeof WebSocket === "undefined") return;
-        let ws: WebSocket | null = null;
-        try {
-            ws = new WebSocket(resolveWsUrl("/ws/notifications"));
-            ws.onmessage = (evt) => {
-                try {
-                    const msg = JSON.parse(String(evt.data));
-                    if (msg?.eventType === "NOTIFICATION.SYNC" && typeof msg.payload?.unreadCount === "number") {
-                        setUnreadCount(msg.payload.unreadCount);
-                    } else if (msg?.eventType === "NOTIFICATION.CREATED") {
-                        setUnreadCount((prev) => prev + 1);
-                    }
-                } catch {
-                    // Ignore malformed WS payloads
+    useRealtimeSocket({
+        path: "/ws/notifications",
+        onMessage: (evt) => {
+            try {
+                const msg = JSON.parse(String(evt.data));
+                if (msg?.eventType === "NOTIFICATION.SYNC" && typeof msg.payload?.unreadCount === "number") {
+                    setUnreadCount(msg.payload.unreadCount);
+                } else if (msg?.eventType === "NOTIFICATION.CREATED") {
+                    setUnreadCount((prev) => prev + 1);
                 }
-            };
-        } catch {
-            // Graceful fallback when WS is unavailable
-        }
-        return () => {
-            if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
-                ws.close();
+            } catch {
+                // Ignore malformed WS payloads
             }
-        };
-    }, []);
+        }
+    });
 
     const openNotificationDrawer = async () => {
         setNotifModalOpen(true);

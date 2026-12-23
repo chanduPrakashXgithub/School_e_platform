@@ -90,5 +90,22 @@ export const studentLearningApi = {
 
     getResumeItem(): Promise<{ item: StudentResumeLessonItem | null }> {
         return apiRequest("/api/v1/student/learning/resume");
+    },
+
+    aiAssist(
+        lessonId: string,
+        body: { action: "EXPLAIN_SIMPLER" | "SUMMARIZE" | "PRACTICE_QUESTIONS"; question?: string }
+    ): Promise<{
+        title: string;
+        explanation: string;
+        keyPoints: string[];
+        practiceQuestions: Array<{ question: string; hint: string }>;
+        model: string;
+    }> {
+        return apiRequest(`/api/v1/student/learning/lessons/${lessonId}/ai-assist`, {
+            method: "POST",
+            body,
+            timeoutMs: 60_000
+        });
     }
 };
