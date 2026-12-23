@@ -16,7 +16,7 @@
 
 ---
 
-## 2. Migration Registry (`001`–`011`, 83 Application Tables + `schema_migrations`)
+## 2. Migration Registry (`001`–`012`, 86 Application Tables + `schema_migrations`)
 
 All SQL migration files live under [`backend/src/database/migrations/`](file:///E:/School_Learning_platform/backend/src/database/migrations):
 
@@ -33,6 +33,7 @@ All SQL migration files live under [`backend/src/database/migrations/`](file:///
 | [`009_communication.sql`](file:///E:/School_Learning_platform/backend/src/database/migrations/009_communication.sql) | 7 | `communication_conversations`, `communication_participants`, `communication_messages`, `communication_message_attachments`, `communication_read_states`, `communication_message_reports`, `communication_audit_logs` |
 | [`010_profile_preferences_analytics.sql`](file:///E:/School_Learning_platform/backend/src/database/migrations/010_profile_preferences_analytics.sql) | 4 | `teacher_profiles`, `user_preferences`, `teacher_profile_audit`, `analytics_audit_logs` |
 | [`011_student_experience.sql`](file:///E:/School_Learning_platform/backend/src/database/migrations/011_student_experience.sql) | 3 | `student_lesson_progress`, `student_lesson_progress_events`, `student_profile_audit`, plus `ALTER TABLE student_profiles` (`preferred_name`, `bio`, `profile_media_asset_id`, `version`, `fk_sp_avatar`) |
+| [`012_course_admin_module.sql`](file:///E:/School_Learning_platform/backend/src/database/migrations/012_course_admin_module.sql) | 3 | `course_admin_profiles`, `course_admin_course_scopes`, `course_admin_audit_logs`, plus `ALTER TABLE subjects` (`description`, `category`, `status`, `visibility`, `owner_user_id`, `updated_at`, `fk_subjects_owner`, `idx_subjects_school_status`) |
 
 *(Note: `npm run db:check` also creates an ephemeral `_transaction_test` InnoDB table during transaction rollback verification.)*
 
@@ -100,6 +101,7 @@ The pilot seed script ([`backend/src/database/seeds/001_pilot_school_seed.sql`](
   - Admin: `admin@pilotschool.example` / `Admin@12345`
   - Teacher: `teacher@pilotschool.example` / `Teacher@12345` (assigned to `Class 1` Section `A`)
   - Student: `student@pilotschool.example` / `Student@12345` (`student_profiles` admission `ADM-2026-001`, active enrollment in `Class 1` Section `A`)
+  - Course Admin: `courseadmin@pilotschool.example` / `CourseAdmin@12345` (`CONTENT_ADMIN`, `course_admin_profiles.is_school_wide = TRUE`)
 
 ---
 

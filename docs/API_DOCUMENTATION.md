@@ -83,6 +83,22 @@
 
 ---
 
+## 3B. Course Admin Portal Endpoints (`/api/v1/course-admin/*` — Requires `CONTENT_ADMIN` Role)
+
+- **Dashboard, Analytics & Audit:** `GET /dashboard`, `GET /reference-data`, `GET /analytics`, `GET /audit-logs`
+- **Courses:** `GET /courses`, `POST /courses`, `GET /courses/:courseId`, `PATCH /courses/:courseId`, `POST /courses/:courseId/{publish,unpublish,archive}`
+- **Curriculum Hierarchy:** `GET /courses/:courseId/curriculum`, `POST /courses/:courseId/units`, `PATCH/DELETE /units/:unitId`, `POST /units/:unitId/chapters`, `PATCH/DELETE /chapters/:chapterId`, `POST /chapters/:chapterId/topics`, `PATCH/DELETE /topics/:topicId`, `POST /topics/:topicId/objectives`, `DELETE /objectives/:objectiveId`
+- **Lessons:** `GET /lessons`, `POST /lessons`, `GET /lessons/:lessonId`, `PATCH /lessons/:lessonId`, `POST /lessons/:lessonId/stages`, `POST /lessons/:lessonId/stages/:stageId/blocks`, `POST /lessons/:lessonId/{publish,archive}`
+- **Resources & Reviews:** `GET /resources`, `POST /resources`, `PATCH /resources/:contentItemId`, `POST /resources/:contentItemId/archive`, `GET /resource-reviews`, `POST /resource-reviews/:reviewRequestId/{approve,reject}`
+- **Teacher Assignments:** `GET /teacher-assignments`, `POST /teacher-assignments`, `PATCH /teacher-assignments/:assignmentId`, `DELETE /teacher-assignments/:assignmentId`
+- **Student Enrollments:** `GET /enrollments`, `POST /enrollments`, `PATCH /enrollments/:enrollmentId`
+- **Announcements:** `GET /announcements`, `POST /announcements`, `POST /announcements/:announcementId/archive`
+- **Profile, Preferences & Security:** `GET/PATCH /profile`, `GET/PATCH /preferences`, `GET /account/sessions`, `POST /account/security/change-password`
+
+*(Full details: [COURSE_ADMIN_MODULE.md](./COURSE_ADMIN_MODULE.md))*
+
+---
+
 ## 4. Standard Error Format & Codes
 
 | HTTP Status | Error Code(s) | Meaning |

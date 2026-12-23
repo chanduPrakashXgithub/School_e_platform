@@ -9,13 +9,13 @@ This report records executed verification commands, test coverage, resolved issu
 | Verification Suite | Scope | Executed Command | Latest Result |
 |---|---|---|---|
 | Backend DB Connectivity & Tx Rollback | MySQL 8.4 pool, parameterized queries, `withTransaction` rollback | `npm run db:check` | **PASS** (exit 0) |
-| Backend Schema Migrations | Migrations `001`–`011` SHA-256 verification | `npm run migrate` | **PASS** (exit 0; all 11 up to date) |
+| Backend Schema Migrations | Migrations `001`–`014` SHA-256 verification | `npm run migrate` | **PASS** (exit 0; all 14 up to date) |
 | Multi-Tenant Repository Isolation | `PILOT-001` vs `PILOT-002` cross-school lookup isolation | `npm run test:tenant` | **PASS** (exit 0) |
-| Backend Automated Test Suite | 23 files (`node --test`), API, security, Teacher & Student E2E | `npm test` | **133 passed, 0 failed, 0 skipped, 0 cancelled** (`5226.55 ms`) |
+| Backend Automated Test Suite | 26 files (`node --test`), incl. Multi-Teacher Multi-Section E2E (`multi-teacher-sections.test.js`) | `npm test` | **153 passed, 0 failed, 0 skipped, 0 cancelled** (`6638.86 ms`) |
 | Frontend TypeScript Check | Strict TypeScript compilation (`frontend/src`) | `npm run typecheck` | **PASS** (`0` errors) |
 | Frontend ESLint | React Hooks, Refresh rules, TS ESLint across `frontend/` | `npm run lint` | **PASS** (`0` errors, `0` warnings) |
-| Frontend Production Build | Vite 6 bundle + route code splitting (`frontend/dist`) | `npm run build` | **PASS** (`1636` modules transformed, `2.18s`) |
-| Frontend Component & Integration Tests | Vitest v3.2.7 (`jsdom`) across 5 test suites | `npm test` | **21 passed / 21** across **5 / 5 files** (`3.93s`) |
+| Frontend Production Build | Vite 6 bundle + route code splitting (`frontend/dist`) | `npm run build` | **PASS** (`2.27s`) |
+| Frontend Component & Integration Tests | Vitest v3.2.7 (`jsdom`) across 8 test suites | `npm test` | **32 passed / 32** across **8 / 8 files** (`5.02s`) |
 
 ---
 

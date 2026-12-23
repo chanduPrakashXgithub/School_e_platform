@@ -1,6 +1,6 @@
 # School Learning Platform — Complete System Architecture
 
-> **Status:** Production-Baseline Verified (All Automated Backend `133/133` & Frontend `21/21` Suites Passing)  
+> **Status:** Production-Baseline Verified (All Automated Backend `141/141` & Frontend `26/26` Tests Passing)  
 > **Workspaces:**
 > - **Frontend (`School_e_platform`):** `E:/School_Learning_platform/frontend` (`feature/student-dashboard-frontend`)
 > - **Backend (`Intelligent_school_learning_platform_backend`):** `E:/School_Learning_platform/backend` (`feature/student-experience-backend`)
@@ -15,10 +15,12 @@ flowchart LR
         Login["LoginPage & RoleRoutes"]
         TPortal["Teacher Portal (/teacher/*)<br/>Lazy-loaded Feature Pages"]
         SPortal["Student Portal (/student/*)<br/>Lazy-loaded Feature Pages"]
-        Client["Shared apiRequest & WS Client (slp.session.v2)"]
+        CPortal["Course Admin Portal (/course-admin/*)<br/>Lazy-loaded Feature Pages"]
+        Client["Shared apiRequest & useRealtimeSocket (slp.session.v2)"]
         Login --> Client
         TPortal --> Client
         SPortal --> Client
+        CPortal --> Client
     end
 
     subgraph Backend ["Node.js ES Modules + Express 5 + WebSockets"]
@@ -26,15 +28,17 @@ flowchart LR
         AuthGW["authenticate + tenantContext + authorizeRole + Zod validate"]
         TR["Teacher Router (src/modules/teacher/index.js)"]
         SR["Student Router (src/modules/student/index.js)"]
+        CR["Course Admin Router (src/modules/course-admin/index.js)"]
         SharedMod["Shared Domain Engines (auth, assessments, live-classroom, notifications, media, classes, health)"]
         WS["WebSocket Gateway (/ws/live-classroom, /ws/notifications)"]
         V1 --> AuthGW
         AuthGW --> TR
         AuthGW --> SR
+        AuthGW --> CR
         AuthGW --> SharedMod
     end
 
-    MySQL[("MySQL 8.4 DB<br/>Migrations 001..011")]
+    MySQL[("MySQL 8.4 DB<br/>Migrations 001..012")]
 
     Client -->|HTTPS JSON + Bearer JWT| V1
     Client -->|WSS + Token| WS
