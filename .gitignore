@@ -10,3 +10,6 @@ node_modules/
 dist/
 build/
 # Separate backend repository
+
+# Backend is maintained separately
+/backend/
