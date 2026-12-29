@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-29 — Auth Refresh Lifecycle & Gemini Lesson Generation Resilience
+- **Database (`017_auth_refresh_tokens.sql`):** Extended `auth_sessions` with `refresh_token_hash` (unique SHA-256 hash), `previous_refresh_token_hash`, `refresh_expires_at`, and `refresh_rotated_at` to support opaque refresh-token rotation and replay detection.
+- **Backend Auth (`backend/src/modules/auth/`, `app.js`, `env.js`):**
+  - Issued short-lived access JWTs (`JWT_EXPIRES_IN=15m`) paired with opaque CSPRNG refresh tokens delivered exclusively via `HttpOnly`, `SameSite=Lax`, `Path=/api/v1/auth` cookies (`JWT_REFRESH_EXPIRES_IN=7d`). Raw refresh tokens are never stored in the DB or returned in JSON.
+  - Added `POST /api/v1/auth/refresh` (with atomic token rotation, 5s multi-tab concurrency grace returning `409 AUTH_REFRESH_CONCURRENT`, and reuse detection revoking the session with `401 AUTH_REFRESH_REUSED`) and `POST /api/v1/auth/logout` (single-session revoke).
+  - Updated `app.js` CORS origin rejection to return `403 ORIGIN_NOT_ALLOWED` instead of `500`.
+- **Frontend Auth (`frontend/src/shared/api/client.ts`, `AuthContext.tsx`, `useRealtimeSocket.ts`):**
+  - Added single-flight `refreshAccessToken()`, proactive expiry detection (`isAccessTokenExpiringSoon`), single retry on `401 AUTH_TOKEN_EXPIRED`, `credentials: "include"`, `fetchWithAuth()` for binary uploads/exports, and cross-tab `storage` synchronization.
+  - Prevented infinite refresh loops and duplicate refresh storms; expired/revoked refresh tokens clear the session and redirect to `/login` with a clear notice.
+- **Gemini AI Resilience (`backend/src/modules/lesson-studio/gemini-ai.service.js`, `teacher-workspace.routes.js`, `env.js`):**
+  - Added configurable per-operation timeouts (`AI_LESSON_TIMEOUT_MS=120000`, `AI_REQUEST_TIMEOUT_MS=60000`), `AbortController` + SDK `timeout_ms`, disabled nested SDK retries (`retries: { strategy: "none" }`), and `generation_config` (`AI_THINKING_LEVEL=low`, `AI_MAX_OUTPUT_TOKENS=8192`).
+  - Implemented limited retries with exponential backoff and equal jitter (`AI_MAX_RETRIES=2`, `AI_RETRY_BASE_DELAY_MS=1000`, `AI_RETRY_MAX_DELAY_MS=8000`) honoring `Retry-After` on `429`, retrying transient network failures / `500-504` / malformed structured output (capped at 1 retry), and failing fast on non-recoverable errors (`401/403`, `404`, `400`, safety refusals).
+  - Added in-flight per-lesson lock (`409 AI_GENERATION_IN_PROGRESS`), `Idempotency-Key` replay protection, frontend synchronous double-submit guard, and structured JSON logging (without leaking secrets or prompts).
+- **Testing:** Backend `173/173` passed (including new `auth-refresh.test.js` and extended `gemini-ai.test.js`); Frontend `10/10` files / `37/37` tests passed, `tsc --noEmit` (`0` errors), `eslint .` (`0` errors), and production build succeeded.
+
 ## 2026-12-23 (Phase 2) — Curriculum Platform, Multi-Format Ingestion, AI Lesson Studio, Video Pipeline & Live Recordings
 - **Database (`013_curriculum_ingestion_ai_media.sql`):** Added 10 tables: `class_subject_mappings`, `curriculum_versions`, `curriculum_source_resources`, `curriculum_source_versions`, `content_processing_jobs`, `extracted_content_chunks` (`FULLTEXT`), `lesson_source_references`, `lesson_generation_jobs`, `animated_video_jobs`, and `classroom_recordings`.
 - **Content Ingestion (`backend/src/modules/content-ingestion/`):** Built SSRF-hardened URL preview/importer (`ssrf-guard.js`), pure-Node OOXML/CSV/PDF/TXT extractors + real local `ffprobe` video prober (`extractors.js`), background processing queue with retry, HMAC-signed download URLs, and source versioning that flags dependent teacher lessons (`needs_review = 1`) and dispatches `SOURCE_MATERIAL_UPDATED` notifications.

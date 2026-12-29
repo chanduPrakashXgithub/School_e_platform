@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { loadStoredSession, resolveWsUrl } from "../api/client";
+import { isAccessTokenExpiringSoon, loadStoredSession, refreshAccessToken, resolveWsUrl } from "../api/client";
 
 export interface UseRealtimeSocketOptions {
     path: string;
@@ -68,9 +68,19 @@ export function useRealtimeSocket({
             ? Object.fromEntries(new URLSearchParams(queryKey).entries())
             : undefined;
 
-        const connect = () => {
+        const connect = async () => {
             if (disposed) return;
-            if (!loadStoredSession()?.accessToken) return;
+            let session = loadStoredSession();
+            if (!session?.accessToken) return;
+
+            if (isAccessTokenExpiringSoon(session.accessToken)) {
+                const refreshed = await refreshAccessToken();
+                if (disposed) return;
+                if (!refreshed?.accessToken) {
+                    return;
+                }
+                session = refreshed;
+            }
 
             let url: string;
             try {

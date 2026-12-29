@@ -66,6 +66,9 @@ describe("Course Admin Portal & Role Routing", () => {
                 </Routes>
             </MemoryRouter>
         );
+        expect(screen.getByLabelText("Course Admin Navigation")).toHaveClass("sidebar-collapsible");
+        expect(screen.getByRole("link", { name: "Subjects & Curriculum" })).toHaveClass("nav-link");
+        expect(screen.getByRole("link", { name: "Subjects & Curriculum" })).toHaveAttribute("title", "Subjects & Curriculum");
         expect(screen.getByText("Course Admin")).toBeInTheDocument();
         expect(screen.getByText("Subjects & Curriculum")).toBeInTheDocument();
         expect(screen.getByText("Upload Resources")).toBeInTheDocument();
@@ -73,7 +76,7 @@ describe("Course Admin Portal & Role Routing", () => {
         expect(screen.getByText("Processing Queue")).toBeInTheDocument();
         expect(screen.getByText("Teacher Assignments")).toBeInTheDocument();
         expect(screen.getByText("Student Enrollments")).toBeInTheDocument();
-        expect(screen.getByText("Pilot Course Admin")).toBeInTheDocument();
+        expect(screen.getAllByText("Pilot Course Admin").length).toBeGreaterThanOrEqual(1);
         expect(screen.getByText("Dashboard Content")).toBeInTheDocument();
     });
 

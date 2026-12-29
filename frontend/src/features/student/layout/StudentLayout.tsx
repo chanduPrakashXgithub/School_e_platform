@@ -121,6 +121,7 @@ export function StudentLayout() {
                     setUnreadCount(msg.payload.unreadCount);
                 } else if (msg?.eventType === "NOTIFICATION.CREATED") {
                     setUnreadCount((prev) => prev + 1);
+                    window.dispatchEvent(new CustomEvent("student:notifications-changed", { detail: { notification: msg.payload ?? msg.notification } }));
                 }
             } catch {
                 // Ignore malformed WS payloads
@@ -208,10 +209,10 @@ export function StudentLayout() {
                 onClick={() => setSidebarOpen(false)}
             />
 
-            <aside className={"student-sidebar" + (sidebarOpen ? " open" : "")} aria-label="Student portal navigation">
+            <aside className={"student-sidebar student-sidebar-collapsible" + (sidebarOpen ? " open" : "")} aria-label="Student portal navigation">
                 <div className="student-brand">
                     <div className="student-brand-mark" aria-hidden="true">SL</div>
-                    <div className="student-brand-copy">
+                    <div className="student-brand-copy sidebar-expand-content">
                         <strong>Student Portal</strong>
                         <span>{user?.schoolCode || ("School #" + (user?.schoolId || "—"))}</span>
                     </div>
@@ -225,18 +226,25 @@ export function StudentLayout() {
                     </button>
                 </div>
 
-                <div className="student-nav-label">YOUR WORKSPACE</div>
+                <div className="student-nav-label">
+                    <span className="sidebar-expand-content">YOUR WORKSPACE</span>
+                </div>
                 <nav className="student-nav">
                     {STUDENT_NAV_ITEMS.map((item) => (
                         <NavLink
                             key={item.to}
                             to={item.to}
                             end={item.end}
+                            title={item.label}
+                            aria-label={item.label}
                             className={({ isActive }) => "student-nav-link" + (isActive ? " active" : "")}
-                            onClick={() => setSidebarOpen(false)}
+                            onClick={(e) => {
+                                setSidebarOpen(false);
+                                e.currentTarget.blur();
+                            }}
                         >
-                            {item.icon}
-                            <span style={{ flex: 1 }}>{item.label}</span>
+                            <span className="nav-link-icon" aria-hidden="true">{item.icon}</span>
+                            <span className="nav-link-label sidebar-expand-content">{item.label}</span>
                             {item.to === "/student/notifications" && unreadCount > 0 ? (
                                 <span className="student-nav-badge" aria-label={`${unreadCount} unread notifications`}>
                                     {unreadCount > 99 ? "99+" : unreadCount}
@@ -249,18 +257,25 @@ export function StudentLayout() {
                 <div className="student-sidebar-footer">
                     <div className="student-user-card">
                         {renderAvatar(false)}
-                        <div className="student-user-copy">
+                        <div className="student-user-copy sidebar-expand-content">
                             <strong>{user?.name || "Student"}</strong>
                             <span>{user?.email}</span>
                         </div>
                     </div>
-                    <button type="button" className="student-signout" onClick={() => void signOut()}>
-                        <LogOut size={16} /> Sign out
+                    <button
+                        type="button"
+                        title="Sign out"
+                        aria-label="Sign out"
+                        className="student-signout"
+                        onClick={() => void signOut()}
+                    >
+                        <LogOut size={16} aria-hidden="true" />
+                        <span className="sidebar-expand-content">Sign out</span>
                     </button>
                 </div>
             </aside>
 
-            <div className="student-main">
+            <div className="student-main student-main-with-collapsed-sidebar">
                 <header className="student-topbar">
                     <div className="student-topbar-heading">
                         <button

@@ -87,6 +87,7 @@ export function TeacherStudioWorkspacePage() {
     });
     const [aiWarnings, setAiWarnings] = useState<string[]>([]);
     const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const aiGenerateInFlightRef = useRef(false);
 
     const loadList = useCallback(async () => {
         setLoading(true); setError(null);
@@ -216,10 +217,15 @@ export function TeacherStudioWorkspacePage() {
 
     const handleGeminiGenerate = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!active) return;
+        if (!active || aiGenerateInFlightRef.current || aiBusy) return;
+        aiGenerateInFlightRef.current = true;
         setAiBusy(true);
         setError(null);
         setAiWarnings([]);
+        const idempotencyKey =
+            typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+                ? `ai-gen-${active.lesson.id}-${crypto.randomUUID()}`
+                : `ai-gen-${active.lesson.id}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
         try {
             if (dirty) await persistDraft(active.lesson.id);
             const res = await teacherWorkspaceApi.generateLessonWithGemini(active.lesson.id, {
@@ -236,7 +242,7 @@ export function TeacherStudioWorkspacePage() {
                 additionalInstructions: aiForm.additionalInstructions.trim() || undefined,
                 sourceResourceIds: aiForm.sourceResourceIds,
                 replaceExistingAiSections: aiForm.replaceExistingAiSections
-            });
+            }, { idempotencyKey });
             setSectionsDraft(res.sections);
             setAiModalOpen(false);
             setDirty(false);
@@ -253,6 +259,7 @@ export function TeacherStudioWorkspacePage() {
         } catch (err) {
             setError(err instanceof Error ? err.message : "Gemini lesson generation failed. Your existing content was preserved.");
         } finally {
+            aiGenerateInFlightRef.current = false;
             setAiBusy(false);
         }
     };

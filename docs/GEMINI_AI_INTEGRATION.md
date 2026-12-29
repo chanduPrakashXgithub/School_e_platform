@@ -11,11 +11,25 @@ AI_PROVIDER=gemini
 GEMINI_API_KEY=
 GEMINI_MODEL=
 AI_REQUEST_TIMEOUT_MS=60000
+AI_LESSON_TIMEOUT_MS=120000
+AI_MAX_RETRIES=2
+AI_RETRY_BASE_DELAY_MS=1000
+AI_RETRY_MAX_DELAY_MS=8000
+AI_THINKING_LEVEL=low
+AI_MAX_OUTPUT_TOKENS=8192
 AI_TEACHER_HOURLY_LIMIT=30
 AI_STUDENT_HOURLY_LIMIT=20
 ```
 - The API key is never exposed in HTTP responses, frontend bundles, logs, or error messages.
 - Configured live model tested: `gemini-helium`.
+- Per-operation timeouts are enforced with `AbortController` + SDK `timeout_ms`, disabling SDK-internal retries (`retries: { strategy: "none" }`) so our service controls the retry/backoff/deadline budget cleanly.
+- `AI_THINKING_LEVEL=low` bounds thinking-token latency on reasoning models like `gemini-helium` (leave empty to omit `thinking_level`).
+
+## Reliability, Retries & Concurrency Guards
+- **Limited retries with exponential backoff & jitter:** Retries transient network errors (`ECONNRESET`, `ETIMEDOUT`, `fetch failed`, etc.), upstream `500/502/503/504`, `429 / RESOURCE_EXHAUSTED` (honoring `Retry-After` when present), timeouts (when total budget permits), and malformed structured JSON/schema output (capped at 1 retry).
+- **Fail-fast on non-recoverable errors:** Never retries `AI_NOT_CONFIGURED`, `AI_AUTH_ERROR` (`401/403`), `AI_INVALID_MODEL` (`404`), `AI_BAD_REQUEST` (`400`), `AI_REFUSED` (safety), or `AI_RATE_LIMIT_EXCEEDED` (local hourly limit).
+- **Duplicate generation & overwrite protection:** `POST /lessons/:lessonId/ai/generate` enforces an in-flight per-lesson lock returning `409 AI_GENERATION_IN_PROGRESS` and supports `Idempotency-Key` replay via `idempotency_keys`. Gemini runs before any DB transaction, so failures always preserve existing lesson sections.
+- **Structured logging:** Emits single-line JSON logs (`gemini.request.start`, `gemini.request.retry`, `gemini.request.success`, `gemini.request.failure`, `gemini.duplicate_blocked`) with `requestId`, `operationType`, `model`, `attempt`, `durationMs`, `totalDurationMs`, `failureCategory`, `errorCode`, `retryable`, and token usage (never API keys or prompt content).
 
 ## API Endpoints
 ### Teacher (Teaching Studio Workspace)
@@ -44,13 +58,17 @@ Both Express rate limiting and hourly per-user DB quotas prevent accidental quot
 | Missing/invalid `GEMINI_MODEL` | `503` | `AI_INVALID_MODEL` |
 | Upstream quota / hourly limit | `429` | `AI_QUOTA_EXCEEDED` / `AI_RATE_LIMIT_EXCEEDED` |
 | Request timeout | `504` | `AI_TIMEOUT` |
+| Transient network failure | `502` | `AI_NETWORK_ERROR` |
+| Upstream temporarily unavailable (`500/502/503`) | `502` | `AI_PROVIDER_UNAVAILABLE` |
+| Bad request parameters (`400`) | `400` | `AI_BAD_REQUEST` |
+| Duplicate concurrent lesson generation | `409` | `AI_GENERATION_IN_PROGRESS` |
 | Malformed JSON / schema mismatch / empty output | `502` | `AI_INVALID_OUTPUT` |
 | Safety refusal | `422` | `AI_REFUSED` |
 
 ## Testing Summary (Mocked vs Live)
-- **Mocked automated backend suite (`npm test` → `backend/test/gemini-ai/gemini-ai.test.js`):** **165/165 passed** (`0` failed), covering missing key/model (`503`), HTML stripping, source-grounded vs unverified general, invalid JSON (`502`), quota (`429`), timeout (`504`), hourly limit (`429`), teacher ownership RBAC (`403`), unapproved resource rejection (`403`), draft preservation, and student draft restriction (`403`/`404`).
-- **Mocked frontend Vitest (`frontend/src/test/gemini-ai-studio.test.tsx`):** **10/10 files, 35/35 tests passed**; verifies status badge (no key leak), AI modal generation, unverified-general warning, and preservation of teacher-authored sections.
-- **Production frontend checks:** `tsc --noEmit` (`0` errors), `eslint .` (`0` errors, `0` warnings), `npm run build` (`2.41s`).
+- **Mocked automated backend suite (`npm test` → `backend/test/gemini-ai/gemini-ai.test.js`):** **173/173 passed** (`0` failed), covering missing key/model (`503`), HTML stripping, source-grounded vs unverified general, invalid JSON (`502`), quota (`429`), timeout (`504`), hourly limit (`429`), exponential backoff/jitter retries (429 with `Retry-After`, transient network errors, malformed JSON capped at 1 retry), fail-fast non-recoverable errors (`401`, `404`, `400`, safety), `AbortSignal` + `thinking_level` options, concurrent duplicate block (`409 AI_GENERATION_IN_PROGRESS`), `Idempotency-Key` replay, teacher ownership RBAC (`403`), unapproved resource rejection (`403`), draft preservation, and student draft restriction (`403`/`404`).
+- **Mocked frontend Vitest (`frontend/src/test/gemini-ai-studio.test.tsx`, `client-and-auth.test.tsx`):** **10/10 files, 37/37 tests passed**; verifies status badge (no key leak), AI modal generation, unverified-general warning, preservation of teacher-authored sections, single-flight refresh deduplication, proactive refresh before sending expired JWTs, and loop-free logout/redirect on expired refresh tokens.
+- **Production frontend checks:** `tsc --noEmit` (`0` errors), `eslint .` (`0` errors, `0` warnings), `npm run build` (`4.08s`).
 - **Live Gemini API verification (`@google/genai` `3.12.0`, `GEMINI_MODEL=gemini-helium`):** **PASSED** — `generateCompleteLesson` returned **14 Zod-validated structured lesson sections** grounded in the supplied `Algebra Notes` excerpt (`unverifiedGeneral: false`, `inputTokens: 824`, `outputTokens: 3049`, `totalTokens: 8061`).
 
 ## Manual Verification Steps

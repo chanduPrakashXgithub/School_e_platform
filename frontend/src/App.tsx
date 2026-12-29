@@ -49,7 +49,6 @@ const ContentIngestionCenterPage = lazy(() => import("./features/course-admin/pa
 const ContentLibraryPage = lazy(() => import("./features/course-admin/pages/ContentLibraryPage").then((m) => ({ default: m.ContentLibraryPage })));
 const ProcessingQueuePage = lazy(() => import("./features/course-admin/pages/ProcessingQueuePage").then((m) => ({ default: m.ProcessingQueuePage })));
 const CourseAdminLiveClassesPage = lazy(() => import("./features/course-admin/pages/CourseAdminLiveClassesPage").then((m) => ({ default: m.CourseAdminLiveClassesPage })));
-const AiLessonStudioPage = lazy(() => import("./features/studio/AiLessonStudioPage").then((m) => ({ default: m.AiLessonStudioPage })));
 const MyCoursesPage = lazy(() => import("./features/teacher-workspace/pages/MyCoursesPage").then((m) => ({ default: m.MyCoursesPage })));
 const TeachingResourcesExplorerPage = lazy(() => import("./features/teacher-workspace/pages/TeachingResourcesExplorerPage").then((m) => ({ default: m.TeachingResourcesExplorerPage })));
 const TeacherStudioWorkspacePage = lazy(() => import("./features/teacher-workspace/pages/TeacherStudioWorkspacePage").then((m) => ({ default: m.TeacherStudioWorkspacePage })));
@@ -89,11 +88,11 @@ export function App() {
                                 <Route path="studio" element={<TeachingStudioPage />} />
                                 <Route path="studio/create" element={<TeachingStudioPage />} />
                                 <Route path="studio/lessons/:lessonId" element={<TeachingStudioPage />} />
-                                <Route path="lesson-studio" element={<AiLessonStudioPage />} />
+                                <Route path="lesson-studio" element={<Navigate to="/teacher/studio-workspace" replace />} />
                                 <Route path="courses" element={<MyCoursesPage />} />
                                 <Route path="teaching-resources" element={<TeachingResourcesExplorerPage />} />
                                 <Route path="studio-workspace" element={<TeacherStudioWorkspacePage />} />
-                                <Route path="my-lessons" element={<TeacherStudioWorkspacePage />} />
+                                <Route path="my-lessons" element={<Navigate to="/teacher/studio-workspace" replace />} />
                                 <Route path="live-classroom" element={<LiveClassroomPage />} />
                                 <Route path="classroom/start" element={<LiveClassroomPage />} />
                                 <Route path="assessments" element={<AssessmentsPage />} />

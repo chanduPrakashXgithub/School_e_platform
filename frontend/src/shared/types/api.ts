@@ -47,6 +47,7 @@ export interface LoginResponse {
     accessToken: string;
     tokenType: string;
     expiresIn: string;
+    refreshExpiresIn?: string;
     user: AuthUser;
 }
 

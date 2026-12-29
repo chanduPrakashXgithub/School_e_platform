@@ -5,6 +5,7 @@ import { saveStoredSession } from "../shared/api/client";
 import { AuthProvider } from "../features/auth/AuthContext";
 import { PreferencesProvider } from "../features/preferences/PreferencesContext";
 import { TeacherDashboardPage } from "../features/teacher-dashboard/TeacherDashboardPage";
+import { TeacherDashboardLayout } from "../shared/components/TeacherDashboardLayout";
 
 function buildMockDashboard(overrides: Record<string, unknown> = {}) {
     return {
@@ -219,5 +220,49 @@ describe("TeacherDashboardPage Backend Integration & Resilience", () => {
             const readCall = fetchMock.mock.calls.find(([u, opt]) => String(u).includes("/notifications/90/read") && opt?.method === "POST");
             expect(readCall).toBeTruthy();
         });
+    });
+
+    it("renders collapsible hover-expandable teacher sidebar without My Lessons or AI & Video Studio", async () => {
+        vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+            const url = String(input);
+            if (url.includes("/api/v1/auth/me")) {
+                return new Response(JSON.stringify({
+                    success: true,
+                    data: { user: { userId: "3", role: "TEACHER", schoolId: "1", teacherId: "3" }, tenant: { schoolId: "1" } },
+                    meta: {}, error: null
+                }));
+            }
+            if (url.includes("/notifications/unread-count")) {
+                return new Response(JSON.stringify({ success: true, data: { unreadCount: 0 }, meta: {}, error: null }));
+            }
+            if (url.includes("/teacher/profile")) {
+                return new Response(JSON.stringify({ success: true, data: { profile: {} }, meta: {}, error: null }));
+            }
+            return new Response(JSON.stringify({ success: true, data: {}, meta: {}, error: null }));
+        });
+
+        render(
+            <AuthProvider>
+                <PreferencesProvider>
+                    <MemoryRouter initialEntries={["/teacher/dashboard"]}>
+                        <Routes>
+                            <Route element={<TeacherDashboardLayout />}>
+                                <Route path="/teacher/dashboard" element={<div>Dashboard Content</div>} />
+                            </Route>
+                        </Routes>
+                    </MemoryRouter>
+                </PreferencesProvider>
+            </AuthProvider>
+        );
+
+        await waitFor(() => {
+            expect(screen.getByText("Dashboard Content")).toBeInTheDocument();
+        });
+
+        const sidebar = screen.getByLabelText("Teacher Interface Navigation");
+        expect(sidebar).toHaveClass("sidebar-collapsible");
+        expect(screen.getByRole("link", { name: "Teaching Studio" })).toHaveAttribute("title", "Teaching Studio");
+        expect(screen.queryByRole("link", { name: "My Lessons" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "AI & Video Studio" })).not.toBeInTheDocument();
     });
 });

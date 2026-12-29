@@ -159,6 +159,8 @@ describe("Student Portal Modules & Backend Integration", () => {
         );
 
         await waitFor(() => expect(screen.getByText(/My Learning/i)).toBeInTheDocument());
+        expect(screen.getByLabelText("Student portal navigation")).toHaveClass("student-sidebar-collapsible");
+        expect(screen.getByRole("link", { name: "My Learning" })).toHaveAttribute("title", "My Learning");
         expect(screen.getByText("Assessments")).toBeInTheDocument();
         expect(screen.getByText("Timetable")).toBeInTheDocument();
         expect(screen.getByText("Live Classes")).toBeInTheDocument();

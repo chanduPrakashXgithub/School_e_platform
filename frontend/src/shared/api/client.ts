@@ -126,9 +126,227 @@ export function saveStoredSession(session: StoredSession | null): void {
 }
 
 let onUnauthorizedCallback: ((reason?: string) => void) | null = null;
+let onSessionRefreshedCallback: ((session: StoredSession) => void) | null = null;
+let activeRefreshPromise: Promise<StoredSession | null> | null = null;
+
+const NON_REFRESHABLE_AUTH_PATHS = new Set([
+    "/api/v1/auth/login",
+    "/api/v1/auth/refresh",
+    "/api/v1/auth/logout"
+]);
+
+const ACCESS_TOKEN_REFRESH_SKEW_MS = 30_000;
 
 export function registerUnauthorizedHandler(cb: (reason?: string) => void): void {
     onUnauthorizedCallback = cb;
+}
+
+export function registerSessionRefreshedHandler(cb: ((session: StoredSession) => void) | null): void {
+    onSessionRefreshedCallback = cb;
+}
+
+function getPathname(path: string): string {
+    try {
+        const clean = path.startsWith("http") ? new URL(path).pathname : path.split("?")[0];
+        return clean.replace(/\/+$/, "") || "/";
+    } catch {
+        return path.split("?")[0];
+    }
+}
+
+/**
+ * Decodes the JWT `exp` claim solely to proactively refresh expiring tokens
+ * before sending requests. Never used for authorization decisions.
+ */
+export function getAccessTokenExpiryMs(token: string | null | undefined): number | null {
+    if (!token || typeof token !== "string") return null;
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    try {
+        const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+        const decoded = JSON.parse(atob(padded)) as { exp?: unknown };
+        if (typeof decoded.exp === "number" && Number.isFinite(decoded.exp)) {
+            return decoded.exp * 1000;
+        }
+        return null;
+    } catch {
+        return null;
+    }
+}
+
+export function isAccessTokenExpiringSoon(token: string | null | undefined, skewMs = ACCESS_TOKEN_REFRESH_SKEW_MS): boolean {
+    const expMs = getAccessTokenExpiryMs(token);
+    if (expMs === null) return false;
+    return expMs - Date.now() <= skewMs;
+}
+
+function shouldNotifyUnauthorizedForRefreshCode(code: string): boolean {
+    return (
+        code === "AUTH_REFRESH_EXPIRED" ||
+        code === "AUTH_REFRESH_REVOKED" ||
+        code === "AUTH_REFRESH_REUSED" ||
+        code === "AUTH_REFRESH_INVALID" ||
+        code === "AUTH_REFRESH_MISSING" ||
+        code === "AUTH_ACCOUNT_INACTIVE" ||
+        code === "AUTH_TOKEN_EXPIRED" ||
+        code === "AUTH_TOKEN_INVALID" ||
+        code === "SESSION_EXPIRED" ||
+        code === "SESSION_REVOKED"
+    );
+}
+
+/**
+ * Performs a single-flight access-token refresh using the HttpOnly refresh cookie.
+ * Concurrent callers share the exact same in-flight promise, preventing duplicate
+ * refresh calls and infinite refresh loops.
+ */
+export async function refreshAccessToken(): Promise<StoredSession | null> {
+    if (activeRefreshPromise) {
+        return activeRefreshPromise;
+    }
+
+    const previousSession = loadStoredSession();
+    if (!previousSession?.accessToken) {
+        return null;
+    }
+
+    const runRefresh = async (): Promise<StoredSession | null> => {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 15_000);
+        try {
+            const url = resolveApiUrl("/api/v1/auth/refresh");
+            const res = await fetch(url, {
+                method: "POST",
+                credentials: "include",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({}),
+                signal: controller.signal
+            });
+
+            type RefreshPayload = {
+                accessToken: string;
+                tokenType: string;
+                expiresIn: string;
+                user: StoredSession["user"];
+            };
+            const text = await res.text();
+            let parsed: ApiEnvelope<RefreshPayload> | null = null;
+            if (text) {
+                try {
+                    parsed = JSON.parse(text) as ApiEnvelope<RefreshPayload>;
+                } catch {
+                    parsed = null;
+                }
+            }
+
+            // Another tab rotated the refresh token milliseconds ago; pick up the updated token.
+            if (res.status === 409 && parsed?.error?.code === "AUTH_REFRESH_CONCURRENT") {
+                await new Promise((r) => window.setTimeout(r, 150));
+                const latest = loadStoredSession();
+                if (latest?.accessToken && latest.accessToken !== previousSession.accessToken) {
+                    return latest;
+                }
+                return null;
+            }
+
+            if (!res.ok || !parsed || parsed.success === false || !parsed.data?.accessToken) {
+                const code = parsed?.error?.code ?? "SESSION_EXPIRED";
+                if (res.status === 401 || shouldNotifyUnauthorizedForRefreshCode(code)) {
+                    saveStoredSession(null);
+                    onUnauthorizedCallback?.(code);
+                }
+                return null;
+            }
+
+            const refreshedUser: StoredSession["user"] = {
+                ...previousSession.user,
+                ...parsed.data.user,
+                id: String(parsed.data.user.id),
+                schoolId: String(parsed.data.user.schoolId),
+                role: parsed.data.user.role
+            };
+            const nextSession: StoredSession = {
+                accessToken: parsed.data.accessToken,
+                user: refreshedUser
+            };
+            saveStoredSession(nextSession);
+            onSessionRefreshedCallback?.(nextSession);
+            return nextSession;
+        } catch {
+            // Transient network error while refreshing: do NOT immediately nuke stored session
+            // unless an auth rejection actually occurred.
+            return null;
+        } finally {
+            window.clearTimeout(timer);
+        }
+    };
+
+    activeRefreshPromise = runRefresh().finally(() => {
+        activeRefreshPromise = null;
+    });
+
+    return activeRefreshPromise;
+}
+
+/**
+ * Wrapper around `fetch` for non-JSON endpoints (exports/uploads) that attaches
+ * Bearer auth, sends HttpOnly cookies, proactively refreshes expiring tokens,
+ * and retries once on `401 AUTH_TOKEN_EXPIRED`.
+ */
+export async function fetchWithAuth(
+    url: string,
+    init: RequestInit = {},
+    options: { skipAuth?: boolean; _isRetry?: boolean } = {}
+): Promise<Response> {
+    const { skipAuth = false, _isRetry = false } = options;
+    const headers = new Headers(init.headers);
+
+    if (!skipAuth && !_isRetry) {
+        let session = loadStoredSession();
+        if (session?.accessToken && isAccessTokenExpiringSoon(session.accessToken)) {
+            const refreshed = await refreshAccessToken();
+            if (refreshed?.accessToken) {
+                session = refreshed;
+            }
+        }
+        if (session?.accessToken) {
+            headers.set("Authorization", `Bearer ${session.accessToken}`);
+        }
+    }
+
+    const res = await fetch(url, {
+        ...init,
+        headers,
+        credentials: init.credentials ?? "include"
+    });
+
+    if (res.status === 401 && !skipAuth && !_isRetry) {
+        let errorCode: string | null = null;
+        try {
+            const cloned = await res.clone().json() as ApiEnvelope<unknown>;
+            errorCode = cloned?.error?.code ?? null;
+        } catch {
+            errorCode = null;
+        }
+
+        if (errorCode === "AUTH_TOKEN_EXPIRED") {
+            const refreshed = await refreshAccessToken();
+            if (refreshed?.accessToken) {
+                const retryHeaders = new Headers(init.headers);
+                retryHeaders.set("Authorization", `Bearer ${refreshed.accessToken}`);
+                return fetch(url, {
+                    ...init,
+                    headers: retryHeaders,
+                    credentials: init.credentials ?? "include"
+                });
+            }
+        } else if (errorCode && onUnauthorizedCallback) {
+            onUnauthorizedCallback(errorCode);
+        }
+    }
+
+    return res;
 }
 
 export interface RequestOptions {
@@ -140,6 +358,8 @@ export interface RequestOptions {
     skipAuth?: boolean;
     idempotencyKey?: string;
     editLockToken?: string;
+    /** Internal guard preventing recursive refresh retries. */
+    _isRetry?: boolean;
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -151,8 +371,25 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         timeoutMs = 15_000,
         skipAuth = false,
         idempotencyKey,
-        editLockToken
+        editLockToken,
+        _isRetry = false
     } = options;
+
+    const pathname = getPathname(path);
+    const canRefresh = !skipAuth && !_isRetry && !NON_REFRESHABLE_AUTH_PATHS.has(pathname);
+
+    let session = !skipAuth ? loadStoredSession() : null;
+    if (canRefresh && session?.accessToken && isAccessTokenExpiringSoon(session.accessToken)) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed?.accessToken) {
+            session = refreshed;
+        } else if (!loadStoredSession()?.accessToken) {
+            throw new ApiClientError("Your session has expired. Please sign in again.", {
+                status: 401,
+                code: "AUTH_REFRESH_EXPIRED"
+            });
+        }
+    }
 
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), timeoutMs);
@@ -161,11 +398,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         ...headers
     };
 
-    if (!skipAuth) {
-        const session = loadStoredSession();
-        if (session?.accessToken) {
-            requestHeaders.Authorization = `Bearer ${session.accessToken}`;
-        }
+    if (!skipAuth && session?.accessToken) {
+        requestHeaders.Authorization = `Bearer ${session.accessToken}`;
     }
 
     if (idempotencyKey) {
@@ -187,6 +421,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
             method,
             headers: requestHeaders,
             body: payload,
+            credentials: "include",
             signal: controller.signal
         });
 
@@ -203,9 +438,29 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         if (!res.ok || (parsed && parsed.success === false)) {
             const code = parsed?.error?.code ?? `HTTP_${res.status}`;
             const message = parsed?.error?.message ?? (res.statusText || "Request failed");
-            if (res.status === 401 && !skipAuth && onUnauthorizedCallback) {
-                onUnauthorizedCallback(code);
+
+            if (res.status === 401 && !skipAuth) {
+                if (canRefresh && code === "AUTH_TOKEN_EXPIRED") {
+                    const refreshed = await refreshAccessToken();
+                    if (refreshed?.accessToken) {
+                        return apiRequest<T>(path, {
+                            ...options,
+                            _isRetry: true
+                        });
+                    }
+                    // Refresh failed: refreshAccessToken already cleared session/notified on auth rejection.
+                    if (!loadStoredSession()?.accessToken) {
+                        throw new ApiClientError("Your session has expired. Please sign in again.", {
+                            status: 401,
+                            code: "AUTH_REFRESH_EXPIRED",
+                            requestId: parsed?.meta?.requestId
+                        });
+                    }
+                } else if (onUnauthorizedCallback) {
+                    onUnauthorizedCallback(code);
+                }
             }
+
             throw new ApiClientError(message, {
                 status: res.status,
                 code,

@@ -160,6 +160,281 @@ button {
   border-top: 1px solid rgba(244, 237, 224, 0.12);
 }
 
+.sidebar-user-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.nav-link-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.nav-link-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Fixed, independently scrollable, hover-to-expand sidebar (shared: Teacher, Course Admin & Student on desktop) */
+@media (min-width: 901px) {
+  .sidebar.sidebar-collapsible,
+  .student-sidebar.student-sidebar-collapsible {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    height: 100vh;
+    min-height: 100vh;
+    width: var(--sidebar-collapsed-width);
+    flex: 0 0 var(--sidebar-collapsed-width);
+    overflow: hidden;
+    z-index: 45;
+    transition: width 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+  }
+
+  .sidebar.sidebar-collapsible:hover,
+  .sidebar.sidebar-collapsible:has(:focus-visible),
+  .student-sidebar.student-sidebar-collapsible:hover,
+  .student-sidebar.student-sidebar-collapsible:has(:focus-visible) {
+    width: var(--sidebar-width);
+    box-shadow: 6px 0 28px rgba(14, 23, 43, 0.22);
+  }
+
+  .sidebar.sidebar-collapsible .sidebar-expand-content,
+  .student-sidebar.student-sidebar-collapsible .sidebar-expand-content {
+    opacity: 0;
+    width: 0;
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 140ms ease, max-width 180ms ease;
+  }
+
+  .sidebar.sidebar-collapsible:hover .sidebar-expand-content,
+  .sidebar.sidebar-collapsible:has(:focus-visible) .sidebar-expand-content,
+  .student-sidebar.student-sidebar-collapsible:hover .sidebar-expand-content,
+  .student-sidebar.student-sidebar-collapsible:has(:focus-visible) .sidebar-expand-content {
+    opacity: 1;
+    width: auto;
+    max-width: 210px;
+    pointer-events: auto;
+  }
+
+  .sidebar.sidebar-collapsible .sidebar-brand,
+  .student-sidebar.student-sidebar-collapsible .student-brand {
+    justify-content: center;
+    padding: 20px 12px 16px;
+    gap: 0;
+  }
+
+  .sidebar.sidebar-collapsible:hover .sidebar-brand,
+  .sidebar.sidebar-collapsible:has(:focus-visible) .sidebar-brand,
+  .student-sidebar.student-sidebar-collapsible:hover .student-brand,
+  .student-sidebar.student-sidebar-collapsible:has(:focus-visible) .student-brand {
+    justify-content: flex-start;
+    padding: 20px 18px 16px;
+    gap: 12px;
+  }
+
+  .sidebar.sidebar-collapsible .sidebar-nav,
+  .student-sidebar.student-sidebar-collapsible .student-nav {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(244, 237, 224, 0.28) transparent;
+  }
+
+  .sidebar.sidebar-collapsible .sidebar-nav::-webkit-scrollbar,
+  .student-sidebar.student-sidebar-collapsible .student-nav::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .sidebar.sidebar-collapsible .sidebar-nav::-webkit-scrollbar-track,
+  .student-sidebar.student-sidebar-collapsible .student-nav::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .sidebar.sidebar-collapsible .sidebar-nav::-webkit-scrollbar-thumb,
+  .student-sidebar.student-sidebar-collapsible .student-nav::-webkit-scrollbar-thumb {
+    background-color: rgba(244, 237, 224, 0.22);
+    border-radius: 999px;
+  }
+
+  .sidebar.sidebar-collapsible .sidebar-nav::-webkit-scrollbar-thumb:hover,
+  .student-sidebar.student-sidebar-collapsible .student-nav::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(244, 237, 224, 0.42);
+  }
+
+  .sidebar.sidebar-collapsible .nav-section-label,
+  .student-sidebar.student-sidebar-collapsible .student-nav-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 16px;
+    margin: 8px 10px 4px;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .sidebar.sidebar-collapsible .nav-section-label::after,
+  .student-sidebar.student-sidebar-collapsible .student-nav-label::after {
+    content: "";
+    display: block;
+    width: 24px;
+    height: 1px;
+    background-color: rgba(244, 237, 224, 0.16);
+  }
+
+  .sidebar.sidebar-collapsible:hover .nav-section-label,
+  .sidebar.sidebar-collapsible:has(:focus-visible) .nav-section-label,
+  .student-sidebar.student-sidebar-collapsible:hover .student-nav-label,
+  .student-sidebar.student-sidebar-collapsible:has(:focus-visible) .student-nav-label {
+    justify-content: flex-start;
+    height: auto;
+    margin: 0;
+    padding: 12px 12px 4px;
+  }
+
+  .student-sidebar.student-sidebar-collapsible:hover .student-nav-label,
+  .student-sidebar.student-sidebar-collapsible:has(:focus-visible) .student-nav-label {
+    padding: 18px 20px 8px;
+  }
+
+  .sidebar.sidebar-collapsible:hover .nav-section-label::after,
+  .sidebar.sidebar-collapsible:has(:focus-visible) .nav-section-label::after,
+  .student-sidebar.student-sidebar-collapsible:hover .student-nav-label::after,
+  .student-sidebar.student-sidebar-collapsible:has(:focus-visible) .student-nav-label::after {
+    display: none;
+  }
+
+  .sidebar.sidebar-collapsible .nav-link,
+  .student-sidebar.student-sidebar-collapsible .student-nav-link {
+    justify-content: center;
+    padding: 10px 0;
+    gap: 0;
+  }
+
+  .sidebar.sidebar-collapsible:hover .nav-link,
+  .sidebar.sidebar-collapsible:has(:focus-visible) .nav-link {
+    justify-content: flex-start;
+    padding: 10px 12px;
+    gap: 11px;
+  }
+
+  .student-sidebar.student-sidebar-collapsible:hover .student-nav-link,
+  .student-sidebar.student-sidebar-collapsible:has(:focus-visible) .student-nav-link {
+    justify-content: flex-start;
+    padding: 10px 13px;
+    gap: 12px;
+  }
+
+  .student-sidebar.student-sidebar-collapsible:hover .nav-link-label,
+  .student-sidebar.student-sidebar-collapsible:has(:focus-visible) .nav-link-label {
+    flex: 1;
+  }
+
+  /* Compact unread badge positioned cleanly on icon corner when Student sidebar is collapsed */
+  .student-sidebar.student-sidebar-collapsible .student-nav-badge {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    font-size: 0.64rem;
+  }
+
+  .student-sidebar.student-sidebar-collapsible:hover .student-nav-badge,
+  .student-sidebar.student-sidebar-collapsible:has(:focus-visible) .student-nav-badge {
+    position: static;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    font-size: 0.7rem;
+  }
+
+  .sidebar.sidebar-collapsible .sidebar-footer,
+  .student-sidebar.student-sidebar-collapsible .student-sidebar-footer {
+    padding: 12px 10px 16px;
+  }
+
+  .sidebar.sidebar-collapsible:hover .sidebar-footer,
+  .sidebar.sidebar-collapsible:has(:focus-visible) .sidebar-footer,
+  .student-sidebar.student-sidebar-collapsible:hover .student-sidebar-footer,
+  .student-sidebar.student-sidebar-collapsible:has(:focus-visible) .student-sidebar-footer {
+    padding: 12px 14px 16px;
+  }
+
+  .sidebar.sidebar-collapsible .sidebar-user-row,
+  .student-sidebar.student-sidebar-collapsible .student-user-card {
+    justify-content: center;
+    gap: 0;
+  }
+
+  .sidebar.sidebar-collapsible:hover .sidebar-user-row,
+  .sidebar.sidebar-collapsible:has(:focus-visible) .sidebar-user-row,
+  .student-sidebar.student-sidebar-collapsible:hover .student-user-card,
+  .student-sidebar.student-sidebar-collapsible:has(:focus-visible) .student-user-card {
+    justify-content: flex-start;
+    gap: 10px;
+  }
+
+  .sidebar.sidebar-collapsible .sidebar-signout-btn,
+  .student-sidebar.student-sidebar-collapsible .student-signout {
+    padding: 7px 0;
+    gap: 0;
+  }
+
+  .sidebar.sidebar-collapsible:hover .sidebar-signout-btn,
+  .sidebar.sidebar-collapsible:has(:focus-visible) .sidebar-signout-btn,
+  .student-sidebar.student-sidebar-collapsible:hover .student-signout,
+  .student-sidebar.student-sidebar-collapsible:has(:focus-visible) .student-signout {
+    padding: 5px 10px;
+    gap: 7px;
+  }
+
+  .main-area.main-area-with-collapsed-sidebar,
+  .student-main.student-main-with-collapsed-sidebar {
+    margin-left: var(--sidebar-collapsed-width);
+    height: 100vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  .main-area.main-area-with-collapsed-sidebar::-webkit-scrollbar,
+  .student-main.student-main-with-collapsed-sidebar::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .main-area.main-area-with-collapsed-sidebar::-webkit-scrollbar-track,
+  .student-main.student-main-with-collapsed-sidebar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .main-area.main-area-with-collapsed-sidebar::-webkit-scrollbar-thumb,
+  .student-main.student-main-with-collapsed-sidebar::-webkit-scrollbar-thumb {
+    background-color: var(--border-strong);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  .main-area.main-area-with-collapsed-sidebar::-webkit-scrollbar-thumb:hover,
+  .student-main.student-main-with-collapsed-sidebar::-webkit-scrollbar-thumb:hover {
+    background-color: var(--brand-navy-muted);
+  }
+}
+
 .main-area {
   flex: 1;
   min-width: 0;

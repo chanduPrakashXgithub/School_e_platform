@@ -9,6 +9,7 @@ import {
     ClipboardCheck,
     FolderKanban,
     GraduationCap,
+    Layers,
     LayoutDashboard,
     LogOut,
     Menu,
@@ -17,6 +18,7 @@ import {
     Search,
     Settings,
     User,
+    Users,
     X
 } from "lucide-react";
 import { apiRequest, resolveApiUrl } from "../../shared/api/client";
@@ -39,11 +41,9 @@ const NAV_ITEMS: NavItem[] = [
     { to: "/teacher/timetable", label: "Timetable & Calendar", icon: <CalendarDays size={17} />, group: "Daily Work" },
     { to: "/teacher/teaching-resources", label: "Teaching Resources", icon: <FolderKanban size={17} />, group: "Instruction" },
     { to: "/teacher/studio-workspace", label: "Teaching Studio", icon: <BookOpen size={17} />, group: "Instruction" },
-    { to: "/teacher/my-lessons", label: "My Lessons", icon: <ClipboardCheck size={17} />, group: "Instruction" },
-    { to: "/teacher/lesson-studio", label: "AI & Video Studio", icon: <BookOpen size={17} />, group: "Instruction" },
-    { to: "/teacher/studio", label: "Classic Studio", icon: <BookOpen size={17} />, group: "Instruction" },
+    { to: "/teacher/studio", label: "Classic Studio", icon: <Layers size={17} />, group: "Instruction" },
     { to: "/teacher/live-classroom", label: "Live Classes", icon: <Radio size={17} />, group: "Instruction" },
-    { to: "/teacher/classes", label: "Students", icon: <GraduationCap size={17} />, group: "Students & Grading" },
+    { to: "/teacher/classes", label: "Students", icon: <Users size={17} />, group: "Students & Grading" },
     { to: "/teacher/assessments", label: "Assessments", icon: <ClipboardCheck size={17} />, group: "Students & Grading" },
     { to: "/teacher/analytics", label: "Learning Analytics", icon: <BarChart3 size={17} />, group: "Students & Grading" },
     { to: "/teacher/communication", label: "Notifications", icon: <MessageSquare size={17} />, group: "Community" },
@@ -53,12 +53,10 @@ const NAV_ITEMS: NavItem[] = [
 const ROUTE_TITLES: Array<{ prefix: string; title: string; subtitle: string }> = [
     { prefix: "/teacher/dashboard", title: "Teacher Dashboard", subtitle: "Daily schedule, priority work, and classroom readiness" },
     { prefix: "/teacher/timetable", title: "Timetable & Calendar", subtitle: "Weekly commitments, holidays, exceptions, and lesson overlays" },
-    { prefix: "/teacher/studio", title: "Teaching Studio", subtitle: "Author, validate, publish, and schedule multi-stage lessons" },
-    { prefix: "/teacher/lesson-studio", title: "AI & Video Studio", subtitle: "Approved curriculum explorer, source-grounded AI generation, and animated video pipeline" },
+    { prefix: "/teacher/studio-workspace", title: "Teaching Studio", subtitle: "Create personalized lessons, AI text & video from approved sources with autosave and section publishing" },
+    { prefix: "/teacher/studio", title: "Classic Studio", subtitle: "Author, validate, publish, and schedule multi-stage lessons" },
     { prefix: "/teacher/courses", title: "My Courses", subtitle: "Assigned academic years, classes, sections, subjects, and curriculum readiness" },
     { prefix: "/teacher/teaching-resources", title: "Teaching Resources", subtitle: "Course Admin-approved curriculum sources with full-content previews and private notes" },
-    { prefix: "/teacher/studio-workspace", title: "Teaching Studio", subtitle: "Create personalized lessons from approved sources with autosave and section publishing" },
-    { prefix: "/teacher/my-lessons", title: "My Lessons", subtitle: "Manage drafts, source-review alerts, and section-published lessons" },
     { prefix: "/teacher/live-classroom", title: "Live Classroom", subtitle: "Host synchronous lessons, polls, Q&A, and student rosters" },
     { prefix: "/teacher/classroom", title: "Live Classroom", subtitle: "Host synchronous lessons, polls, Q&A, and student rosters" },
     { prefix: "/teacher/classes", title: "My Classes & Students", subtitle: "Assigned sections, student profiles, and academic progress" },
@@ -133,6 +131,7 @@ export function TeacherDashboardLayout() {
                     setUnreadCount(msg.payload.unreadCount);
                 } else if (msg?.eventType === "NOTIFICATION.CREATED") {
                     setUnreadCount((prev) => prev + 1);
+                    window.dispatchEvent(new CustomEvent("teacher:notifications-changed", { detail: { notification: msg.payload ?? msg.notification } }));
                 }
             } catch {
                 // Ignore malformed WS frames
@@ -204,14 +203,14 @@ export function TeacherDashboardLayout() {
                 aria-hidden="true"
             />
 
-            <aside className={`sidebar ${sidebarOpen ? "open" : ""}`} aria-label="Teacher Interface Navigation">
+            <aside className={`sidebar sidebar-collapsible ${sidebarOpen ? "open" : ""}`} aria-label="Teacher Interface Navigation">
                 <div className="sidebar-brand">
                     <div className="sidebar-brand-mark" aria-hidden="true">SL</div>
-                    <div style={{ minWidth: 0, flex: 1 }}>
+                    <div className="sidebar-expand-content" style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "#FFFFFF", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                             Teacher Portal
                         </div>
-                        <div style={{ fontSize: "0.75rem", color: "var(--text-on-navy-muted)" }}>
+                        <div style={{ fontSize: "0.75rem", color: "var(--text-on-navy-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                             {user?.schoolCode || `School #${user?.schoolId || "—"}`}
                         </div>
                     </div>
@@ -229,16 +228,23 @@ export function TeacherDashboardLayout() {
                 <nav className="sidebar-nav">
                     {groups.map((grp) => (
                         <React.Fragment key={grp}>
-                            <div className="nav-section-label">{grp}</div>
+                            <div className="nav-section-label">
+                                <span className="sidebar-expand-content">{grp}</span>
+                            </div>
                             {NAV_ITEMS.filter((item) => item.group === grp).map((item) => (
                                 <NavLink
                                     key={item.to}
                                     to={item.to}
+                                    title={item.label}
+                                    aria-label={item.label}
                                     className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
-                                    onClick={() => setSidebarOpen(false)}
+                                    onClick={(e) => {
+                                        setSidebarOpen(false);
+                                        e.currentTarget.blur();
+                                    }}
                                 >
-                                    {item.icon}
-                                    <span>{item.label}</span>
+                                    <span className="nav-link-icon" aria-hidden="true">{item.icon}</span>
+                                    <span className="nav-link-label sidebar-expand-content">{item.label}</span>
                                 </NavLink>
                             ))}
                         </React.Fragment>
@@ -246,18 +252,19 @@ export function TeacherDashboardLayout() {
                 </nav>
 
                 <div className="sidebar-footer">
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
+                    <div className="sidebar-user-row">
                         {avatarUrl ? (
                             <img
                                 src={avatarUrl}
                                 alt={user?.name || "Teacher avatar"}
-                                style={{ width: "34px", height: "34px", borderRadius: "999px", objectFit: "cover", border: "1px solid rgba(244,237,224,0.3)" }}
+                                style={{ width: "34px", height: "34px", borderRadius: "999px", objectFit: "cover", border: "1px solid rgba(244,237,224,0.3)", flexShrink: 0 }}
                             />
                         ) : (
                             <div
                                 style={{
                                     width: "34px",
                                     height: "34px",
+                                    flexShrink: 0,
                                     borderRadius: "999px",
                                     backgroundColor: "rgba(244, 237, 224, 0.16)",
                                     color: "#FFFFFF",
@@ -271,7 +278,7 @@ export function TeacherDashboardLayout() {
                                 {initials || "T"}
                             </div>
                         )}
-                        <div style={{ minWidth: 0, flex: 1 }}>
+                        <div className="sidebar-expand-content" style={{ minWidth: 0, flex: 1 }}>
                             <div style={{ fontSize: "0.86rem", fontWeight: 600, color: "#FFFFFF", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                 {user?.name}
                             </div>
@@ -282,16 +289,19 @@ export function TeacherDashboardLayout() {
                     </div>
                     <button
                         type="button"
-                        className="btn btn-secondary btn-sm"
+                        title="Sign Out"
+                        aria-label="Sign Out"
+                        className="btn btn-secondary btn-sm sidebar-signout-btn"
                         style={{ width: "100%", backgroundColor: "rgba(244,237,224,0.1)", borderColor: "rgba(244,237,224,0.2)", color: "#F4EDE0" }}
                         onClick={() => void logout()}
                     >
-                        <LogOut size={14} aria-hidden="true" /> Sign Out
+                        <LogOut size={14} aria-hidden="true" />
+                        <span className="sidebar-expand-content">Sign Out</span>
                     </button>
                 </div>
             </aside>
 
-            <div className="main-area">
+            <div className="main-area main-area-with-collapsed-sidebar">
                 <header className="topbar">
                     <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0, flex: 1 }}>
                         <button

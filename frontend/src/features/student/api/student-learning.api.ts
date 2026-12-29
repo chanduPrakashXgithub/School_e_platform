@@ -105,7 +105,7 @@ export const studentLearningApi = {
         return apiRequest(`/api/v1/student/learning/lessons/${lessonId}/ai-assist`, {
             method: "POST",
             body,
-            timeoutMs: 60_000
+            timeoutMs: 90_000
         });
     }
 };

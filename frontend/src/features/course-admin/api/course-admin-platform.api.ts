@@ -1,4 +1,4 @@
-import { apiRequest, loadStoredSession, resolveApiUrl } from "../../../shared/api/client";
+import { apiRequest, fetchWithAuth, resolveApiUrl } from "../../../shared/api/client";
 
 export interface PlatformOverview {
     academicYears: number;
@@ -151,14 +151,12 @@ export async function uploadCurriculumBinary(file: File, meta: {
     inline?: boolean;
     autoPublish?: boolean;
 }) {
-    const token = loadStoredSession()?.accessToken;
     const headers: Record<string, string> = {
         "Content-Type": file.type || "application/octet-stream",
         "x-subject-id": meta.subjectId,
         "x-filename": encodeURIComponent(file.name),
         "x-resource-title": meta.title
     };
-    if (token) headers.Authorization = `Bearer ${token}`;
     if (meta.academicYearId) headers["x-academic-year-id"] = meta.academicYearId;
     if (meta.classId) headers["x-class-id"] = meta.classId;
     if (meta.chapterId) headers["x-chapter-id"] = meta.chapterId;
@@ -169,7 +167,7 @@ export async function uploadCurriculumBinary(file: File, meta: {
     if (meta.autoPublish) headers["x-auto-publish"] = "true";
 
     const url = resolveApiUrl(`${BASE}/content-ingestion/upload`, meta.inline ? { inline: "true" } : undefined);
-    const res = await fetch(url, { method: "POST", headers, body: file });
+    const res = await fetchWithAuth(url, { method: "POST", headers, body: file });
     const json = await res.json();
     if (!res.ok || json.success === false) {
         throw new Error(json?.error?.message || `Upload failed (${res.status})`);

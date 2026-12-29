@@ -110,4 +110,115 @@ describe("API Client & Teacher Authentication", () => {
         );
         await expect(apiRequest("/api/v1/teacher/classes")).rejects.toBeInstanceOf(ApiClientError);
     });
+
+    it("deduplicates concurrent refresh requests on AUTH_TOKEN_EXPIRED and retries each request once", async () => {
+        const makeJwt = (expSec: number) => {
+            const h = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" })).replace(/=+$/, "");
+            const p = btoa(JSON.stringify({ userId: "3", exp: expSec })).replace(/=+$/, "");
+            return `${h}.${p}.sig`;
+        };
+        const validSoon = makeJwt(Math.floor(Date.now() / 1000) + 600);
+        const refreshedJwt = makeJwt(Math.floor(Date.now() / 1000) + 900);
+
+        saveStoredSession({
+            accessToken: validSoon,
+            user: { id: "3", schoolId: "1", name: "Teacher", email: "t@s.com", role: "TEACHER" }
+        });
+
+        let refreshCalls = 0;
+        vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+            const url = String(input);
+            const auth = (init?.headers as Record<string, string> | undefined)?.Authorization;
+            if (url.includes("/api/v1/auth/refresh")) {
+                refreshCalls += 1;
+                await new Promise((r) => setTimeout(r, 20));
+                return new Response(
+                    JSON.stringify({
+                        success: true,
+                        data: {
+                            accessToken: refreshedJwt,
+                            tokenType: "Bearer",
+                            expiresIn: "15m",
+                            user: { id: "3", schoolId: "1", name: "Teacher", email: "t@s.com", role: "TEACHER" }
+                        },
+                        meta: {},
+                        error: null
+                    }),
+                    { status: 200 }
+                );
+            }
+            if (auth === `Bearer ${validSoon}`) {
+                return new Response(
+                    JSON.stringify({
+                        success: false,
+                        data: null,
+                        meta: {},
+                        error: { code: "AUTH_TOKEN_EXPIRED", message: "Authentication token has expired", details: null }
+                    }),
+                    { status: 401 }
+                );
+            }
+            return new Response(
+                JSON.stringify({ success: true, data: { url, ok: true }, meta: {}, error: null }),
+                { status: 200 }
+            );
+        });
+
+        const [a, b, c] = await Promise.all([
+            apiRequest<{ ok: boolean }>("/api/v1/teacher/dashboard"),
+            apiRequest<{ ok: boolean }>("/api/v1/teacher/classes"),
+            apiRequest<{ ok: boolean }>("/api/v1/teacher/timetable")
+        ]);
+
+        expect(a.ok).toBe(true);
+        expect(b.ok).toBe(true);
+        expect(c.ok).toBe(true);
+        expect(refreshCalls).toBe(1);
+    });
+
+    it("proactively refreshes expired JWT before sending API request and avoids infinite loops when refresh fails", async () => {
+        const makeJwt = (expSec: number) => {
+            const h = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" })).replace(/=+$/, "");
+            const p = btoa(JSON.stringify({ userId: "3", exp: expSec })).replace(/=+$/, "");
+            return `${h}.${p}.sig`;
+        };
+        const expiredJwt = makeJwt(Math.floor(Date.now() / 1000) - 120);
+        saveStoredSession({
+            accessToken: expiredJwt,
+            user: { id: "3", schoolId: "1", name: "Teacher", email: "t@s.com", role: "TEACHER" }
+        });
+
+        const onUnauth = vi.fn();
+        registerUnauthorizedHandler(onUnauth);
+
+        let refreshCalls = 0;
+        let dataCalls = 0;
+        vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+            const url = String(input);
+            if (url.includes("/api/v1/auth/refresh")) {
+                refreshCalls += 1;
+                return new Response(
+                    JSON.stringify({
+                        success: false,
+                        data: null,
+                        meta: {},
+                        error: { code: "AUTH_REFRESH_EXPIRED", message: "Refresh expired", details: null }
+                    }),
+                    { status: 401 }
+                );
+            }
+            dataCalls += 1;
+            return new Response("{}", { status: 200 });
+        });
+
+        await expect(apiRequest("/api/v1/teacher/dashboard")).rejects.toMatchObject({
+            status: 401,
+            code: "AUTH_REFRESH_EXPIRED"
+        });
+        expect(refreshCalls).toBe(1);
+        expect(dataCalls).toBe(0);
+        expect(onUnauth).toHaveBeenCalledTimes(1);
+        expect(onUnauth).toHaveBeenCalledWith("AUTH_REFRESH_EXPIRED");
+        expect(window.localStorage.getItem("slp.session.v2")).toBeNull();
+    });
 });

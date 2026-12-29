@@ -1,4 +1,4 @@
-import { apiRequest, loadStoredSession, resolveApiUrl } from "../../../shared/api/client";
+import { apiRequest, fetchWithAuth, resolveApiUrl } from "../../../shared/api/client";
 
 export interface TeacherCourseCard {
     courseKey: string;
@@ -165,12 +165,8 @@ export const teacherWorkspaceApi = {
         apiRequest(`${BASE}/lessons/${lessonId}/acknowledge-source-update`, { method: "POST", body: {} }),
 
     async exportLesson(lessonId: string, format: "pdf" | "pptx"): Promise<void> {
-        const token = loadStoredSession()?.accessToken;
         const url = resolveApiUrl(`${BASE}/lessons/${lessonId}/export?format=${format}`);
-        const res = await fetch(url, {
-            method: "GET",
-            headers: token ? { Authorization: `Bearer ${token}` } : {}
-        });
+        const res = await fetchWithAuth(url, { method: "GET" });
         if (!res.ok) {
             throw new Error(`Failed to export lesson as ${format.toUpperCase()} (${res.status})`);
         }
@@ -220,7 +216,7 @@ export const teacherWorkspaceApi = {
         additionalInstructions?: string;
         sourceResourceIds?: string[];
         replaceExistingAiSections?: boolean;
-    }) =>
+    }, options?: { idempotencyKey?: string }) =>
         apiRequest<{
             lessonId: string;
             generatedTitle: string;
@@ -233,7 +229,12 @@ export const teacherWorkspaceApi = {
             usage: { inputTokens: number; outputTokens: number; totalTokens: number };
             isPublished: boolean;
             sections: WorkspaceLessonSection[];
-        }>(`${BASE}/lessons/${lessonId}/ai/generate`, { method: "POST", body, timeoutMs: 90_000 }),
+        }>(`${BASE}/lessons/${lessonId}/ai/generate`, {
+            method: "POST",
+            body,
+            timeoutMs: 180_000,
+            idempotencyKey: options?.idempotencyKey
+        }),
 
     runSectionAiAction: (lessonId: string, body: {
         action: string;
@@ -255,5 +256,5 @@ export const teacherWorkspaceApi = {
             note: string;
             model: string;
             usage: { inputTokens: number; outputTokens: number; totalTokens: number };
-        }>(`${BASE}/lessons/${lessonId}/ai/section-action`, { method: "POST", body, timeoutMs: 60_000 })
+        }>(`${BASE}/lessons/${lessonId}/ai/section-action`, { method: "POST", body, timeoutMs: 90_000 })
 };

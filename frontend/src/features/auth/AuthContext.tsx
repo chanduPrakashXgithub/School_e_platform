@@ -1,9 +1,27 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { apiRequest, ApiClientError, loadStoredSession, registerUnauthorizedHandler, saveStoredSession } from "../../shared/api/client";
+import {
+    apiRequest,
+    ApiClientError,
+    loadStoredSession,
+    registerSessionRefreshedHandler,
+    registerUnauthorizedHandler,
+    saveStoredSession,
+    type StoredSession
+} from "../../shared/api/client";
 import type { AuthUser, LoginPayload, LoginResponse } from "../../shared/types/api";
 import { AuthContext } from "./authContextDef";
 
 const SUPPORTED_PORTAL_ROLES = new Set(["TEACHER", "STUDENT", "CONTENT_ADMIN"]);
+const EXPIRED_REASON_CODES = new Set([
+    "SESSION_REVOKED",
+    "SESSION_EXPIRED",
+    "AUTH_TOKEN_EXPIRED",
+    "AUTH_REFRESH_EXPIRED",
+    "AUTH_REFRESH_REVOKED",
+    "AUTH_REFRESH_REUSED",
+    "AUTH_REFRESH_INVALID",
+    "AUTH_REFRESH_MISSING"
+]);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [token, setToken] = useState<string | null>(() => loadStoredSession()?.accessToken ?? null);
@@ -16,15 +34,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setToken(null);
         setUser(null);
         setAuthNotice(
-            reason === "SESSION_REVOKED" || reason === "SESSION_EXPIRED"
+            reason && EXPIRED_REASON_CODES.has(reason)
                 ? "Your session expired or was revoked. Please sign in again."
                 : "Authentication required. Please sign in."
         );
     }, []);
 
+    const handleSessionRefreshed = useCallback((session: StoredSession) => {
+        setToken(session.accessToken);
+        setUser((prev) => ({
+            ...(prev ?? session.user),
+            ...session.user,
+            ...(session.user.role === "TEACHER"
+                ? { teacherId: prev?.teacherId ?? String(session.user.id) }
+                : {})
+        }));
+    }, []);
+
     useEffect(() => {
         registerUnauthorizedHandler(handleSessionExpired);
-    }, [handleSessionExpired]);
+        registerSessionRefreshedHandler(handleSessionRefreshed);
+        return () => {
+            registerSessionRefreshedHandler(null);
+        };
+    }, [handleSessionExpired, handleSessionRefreshed]);
+
+    // Keep auth state synchronized across browser tabs on refresh/logout/login.
+    useEffect(() => {
+        const onStorage = (evt: StorageEvent) => {
+            if (evt.key !== "slp.session.v2") return;
+            const latest = loadStoredSession();
+            if (!latest?.accessToken) {
+                setToken(null);
+                setUser(null);
+            } else {
+                setToken(latest.accessToken);
+                setUser(latest.user);
+            }
+        };
+        window.addEventListener("storage", onStorage);
+        return () => window.removeEventListener("storage", onStorage);
+    }, []);
 
     useEffect(() => {
         const stored = loadStoredSession();
@@ -49,20 +99,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     return;
                 }
 
+                // Re-read storage in case apiRequest silently refreshed the access token.
+                const latest = loadStoredSession();
+                const activeToken = latest?.accessToken ?? stored.accessToken;
+
                 const nextUser: AuthUser = {
                     id: String(data.user.userId),
                     schoolId: String(data.tenant?.schoolId ?? data.user.schoolId),
-                    schoolCode: stored.user.schoolCode,
-                    name: data.user.name ?? stored.user.name,
-                    email: data.user.email ?? stored.user.email,
+                    schoolCode: latest?.user.schoolCode ?? stored.user.schoolCode,
+                    name: data.user.name ?? latest?.user.name ?? stored.user.name,
+                    email: data.user.email ?? latest?.user.email ?? stored.user.email,
                     role: data.user.role,
                     ...(data.user.role === "TEACHER"
                         ? { teacherId: data.user.teacherId ? String(data.user.teacherId) : String(data.user.userId) }
                         : {})
                 };
 
-                saveStoredSession({ accessToken: stored.accessToken, user: nextUser });
-                setToken(stored.accessToken);
+                saveStoredSession({ accessToken: activeToken, user: nextUser });
+                setToken(activeToken);
                 setUser(nextUser);
             })
             .catch(() => {
@@ -141,7 +195,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const logout = useCallback(async () => {
         try {
             if (loadStoredSession()?.accessToken) {
-                await apiRequest("/api/v1/auth/logout-all", { method: "POST", body: {} });
+                await apiRequest("/api/v1/auth/logout", { method: "POST", body: {} });
             }
         } catch {
             // Even if network/token already expired, always clear client state cleanly.
